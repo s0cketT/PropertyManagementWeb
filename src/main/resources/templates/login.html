@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Вход — PropertyManager</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body class="login-page">
+<main class="container login-wrap">
+    <div class="login-backdrop" aria-hidden="true"></div>
+    <div class="card login-card">
+        <div class="login-card__brand">
+            <span class="login-card__logo" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 10.5L12 4l8 6.5V20a1 1 0 01-1 1h-5v-6H10v6H5a1 1 0 01-1-1v-9.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                </svg>
+            </span>
+            <span class="login-card__brand-text">PropertyManager</span>
+        </div>
+        <h1 class="login-card__title">Вход в панель</h1>
+        <p class="login-error" th:if="${param.error}"
+           th:text="${session != null and session['SPRING_SECURITY_LAST_EXCEPTION'] != null} ? ${session['SPRING_SECURITY_LAST_EXCEPTION'].message} : 'Ошибка входа.'">Ошибка</p>
+        <p class="muted small" th:if="${param.logout}">Вы вышли из системы.</p>
+        <form class="login-form" method="post" th:action="@{/login}">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <label>
+                <span class="label">Электронная почта</span>
+                <input type="email" name="username" autocomplete="username" required/>
+            </label>
+            <label>
+                <span class="label">Пароль</span>
+                <input type="password" name="password" autocomplete="current-password" required/>
+            </label>
+            <button type="submit" class="btn-apply login-submit">Войти</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

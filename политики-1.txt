@@ -1,0 +1,377 @@
+[
+  {
+    "schemaname": "public",
+    "tablename": "favorite_properties",
+    "policyname": "Users can delete their favorites",
+    "action": "DELETE",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(auth.uid() = user_id)",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "favorite_properties",
+    "policyname": "Users can insert their favorites",
+    "action": "INSERT",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": null,
+    "check_expression": "(auth.uid() = user_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "favorite_properties",
+    "policyname": "Users can view their favorites",
+    "action": "SELECT",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(auth.uid() = user_id)",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "favorite_properties",
+    "policyname": "allow read for everyone",
+    "action": "SELECT",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "true",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "favorite_properties",
+    "policyname": "users_can_delete_own_favorites",
+    "action": "DELETE",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(user_id = auth.uid())",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "favorite_properties",
+    "policyname": "users_can_insert_favorites",
+    "action": "INSERT",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": null,
+    "check_expression": "(user_id = auth.uid())"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "properties",
+    "policyname": "Public insert properties",
+    "action": "INSERT",
+    "roles": "{anon}",
+    "permissive": "PERMISSIVE",
+    "using_expression": null,
+    "check_expression": "true"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "properties",
+    "policyname": "Public read approved properties for catalog",
+    "action": "SELECT",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(moderation_status_id = ( SELECT moderation_statuses.id\n   FROM moderation_statuses\n  WHERE (moderation_statuses.name = 'Одобрено'::text)\n LIMIT 1))",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "properties",
+    "policyname": "Staff can read all properties for moderation",
+    "action": "SELECT",
+    "roles": "{authenticated}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(EXISTS ( SELECT 1\n   FROM (users u\n     JOIN roles r ON ((r.id = u.role_id)))\n  WHERE ((u.id = auth.uid()) AND (r.name = ANY (ARRAY['Администратор'::text, 'Менеджер'::text])))))",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "properties",
+    "policyname": "Staff can update properties for moderation",
+    "action": "UPDATE",
+    "roles": "{authenticated}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(EXISTS ( SELECT 1\n   FROM (users u\n     JOIN roles r ON ((r.id = u.role_id)))\n  WHERE ((u.id = auth.uid()) AND (r.name = ANY (ARRAY['Администратор'::text, 'Менеджер'::text])))))",
+    "check_expression": "(EXISTS ( SELECT 1\n   FROM (users u\n     JOIN roles r ON ((r.id = u.role_id)))\n  WHERE ((u.id = auth.uid()) AND (r.name = ANY (ARRAY['Администратор'::text, 'Менеджер'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "properties",
+    "policyname": "User can delete own properties",
+    "action": "DELETE",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(auth.uid() = owner_id)",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "properties",
+    "policyname": "User can update own properties",
+    "action": "UPDATE",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(auth.uid() = owner_id)",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "properties",
+    "policyname": "User can view own properties",
+    "action": "SELECT",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(auth.uid() = owner_id)",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "properties",
+    "policyname": "allow all insert",
+    "action": "INSERT",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": null,
+    "check_expression": "true"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "property_applications",
+    "policyname": "property_applications_insert_own",
+    "action": "INSERT",
+    "roles": "{authenticated}",
+    "permissive": "PERMISSIVE",
+    "using_expression": null,
+    "check_expression": "((auth.uid() = applicant_user_id) AND (moderation_status_id = default_moderation_pending_id()))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "property_applications",
+    "policyname": "property_applications_select_own",
+    "action": "SELECT",
+    "roles": "{authenticated}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(auth.uid() = applicant_user_id)",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "property_applications",
+    "policyname": "Staff can read all property applications",
+    "action": "SELECT",
+    "roles": "{authenticated}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(EXISTS ( SELECT 1\n   FROM (users u\n     JOIN roles r ON ((r.id = u.role_id)))\n  WHERE ((u.id = auth.uid()) AND (r.name = ANY (ARRAY['Администратор'::text, 'Менеджер'::text])))))",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "property_applications",
+    "policyname": "Staff can update property applications",
+    "action": "UPDATE",
+    "roles": "{authenticated}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(EXISTS ( SELECT 1\n   FROM (users u\n     JOIN roles r ON ((r.id = u.role_id)))\n  WHERE ((u.id = auth.uid()) AND (r.name = ANY (ARRAY['Администратор'::text, 'Менеджер'::text])))))",
+    "check_expression": "(EXISTS ( SELECT 1\n   FROM (users u\n     JOIN roles r ON ((r.id = u.role_id)))\n  WHERE ((u.id = auth.uid()) AND (r.name = ANY (ARRAY['Администратор'::text, 'Менеджер'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "property_images",
+    "policyname": "Public read images for approved catalog",
+    "action": "SELECT",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(EXISTS ( SELECT 1\n   FROM properties p\n  WHERE ((p.id = property_images.property_id) AND (p.moderation_status_id = ( SELECT moderation_statuses.id\n           FROM moderation_statuses\n          WHERE (moderation_statuses.name = 'Одобрено'::text)\n         LIMIT 1)))))",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "property_images",
+    "policyname": "User can manage own images",
+    "action": "ALL",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(EXISTS ( SELECT 1\n   FROM properties\n  WHERE ((properties.id = property_images.property_id) AND (properties.owner_id = auth.uid()))))",
+    "check_expression": "(EXISTS ( SELECT 1\n   FROM properties\n  WHERE ((properties.id = property_images.property_id) AND (properties.owner_id = auth.uid()))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "property_images",
+    "policyname": "allow all insert images",
+    "action": "INSERT",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": null,
+    "check_expression": "true"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "property_locations",
+    "policyname": "Public insert locations",
+    "action": "INSERT",
+    "roles": "{anon}",
+    "permissive": "PERMISSIVE",
+    "using_expression": null,
+    "check_expression": "true"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "property_locations",
+    "policyname": "Public read locations for approved catalog",
+    "action": "SELECT",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(EXISTS ( SELECT 1\n   FROM properties p\n  WHERE ((p.id = property_locations.property_id) AND (p.moderation_status_id = ( SELECT moderation_statuses.id\n           FROM moderation_statuses\n          WHERE (moderation_statuses.name = 'Одобрено'::text)\n         LIMIT 1)))))",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "property_locations",
+    "policyname": "User can manage own locations",
+    "action": "ALL",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(EXISTS ( SELECT 1\n   FROM properties\n  WHERE ((properties.id = property_locations.property_id) AND (properties.owner_id = auth.uid()))))",
+    "check_expression": "(EXISTS ( SELECT 1\n   FROM properties\n  WHERE ((properties.id = property_locations.property_id) AND (properties.owner_id = auth.uid()))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "users",
+    "policyname": "Admins can read all users",
+    "action": "SELECT",
+    "roles": "{authenticated}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "is_admin(auth.uid())",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "users",
+    "policyname": "Admins can update user roles for staff",
+    "action": "UPDATE",
+    "roles": "{authenticated}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "is_admin(auth.uid())",
+    "check_expression": "is_admin(auth.uid())"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "users",
+    "policyname": "User can insert own profile",
+    "action": "INSERT",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": null,
+    "check_expression": "(auth.uid() = id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "users",
+    "policyname": "User can update own profile",
+    "action": "UPDATE",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(auth.uid() = id)",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "users",
+    "policyname": "User can view own profile",
+    "action": "SELECT",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "(auth.uid() = id)",
+    "check_expression": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "users",
+    "policyname": "anon read users linked to properties and applications",
+    "action": "SELECT",
+    "roles": "{anon}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "user_is_visible_to_anon(id)",
+    "check_expression": null
+  },
+  {
+    "schemaname": "storage",
+    "tablename": "objects",
+    "policyname": "Public delete",
+    "action": "DELETE",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "true",
+    "check_expression": null
+  },
+  {
+    "schemaname": "storage",
+    "tablename": "objects",
+    "policyname": "Public read",
+    "action": "SELECT",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "true",
+    "check_expression": null
+  },
+  {
+    "schemaname": "storage",
+    "tablename": "objects",
+    "policyname": "Public update",
+    "action": "UPDATE",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": "true",
+    "check_expression": null
+  },
+  {
+    "schemaname": "storage",
+    "tablename": "objects",
+    "policyname": "Public upload",
+    "action": "INSERT",
+    "roles": "{public}",
+    "permissive": "PERMISSIVE",
+    "using_expression": null,
+    "check_expression": "true"
+  }
+]
+
+-- =============================================================================
+-- Снимок из Supabase (pg_policies), обновлёно вручную при изменении RLS.
+-- Скрипты «как накатить с нуля»: sql/rls_properties_select_approved_for_catalog.sql,
+--   sql/supabase_staff_select_properties_moderation.sql, sql/supabase_staff_update_properties_moderation.sql,
+--   sql/supabase_staff_select_property_applications.sql, sql/supabase_staff_update_property_applications.sql,
+--   sql/add_moderation_statuses_workflow.sql, sql/alter_property_applications_manager_workflow.sql,
+--   sql/supabase_anon_users_select_for_applications.sql, sql/property_applications.sql, и т.д.
+-- =============================================================================
+--
+-- ПОЧЕМУ ОЧЕРЕДЬ МОДЕРАЦИИ МОЖЕТ БЫТЬ ПУСТОЙ, ХОТЯ ПОЛИТИКИ «Staff can read...» УЖЕ ЕСТЬ
+--
+-- 1) Роль PostgREST: политика «Staff can read all properties for moderation» только для
+--    roles = {authenticated}. Запрос с одним apikey=anon и БЕЗ заголовка
+--    «Authorization: Bearer <access_token>» идёт как anon; для anon эта политика НЕ
+--    срабатывает. Тогда остаётся в SELECT по properties: «свои» (если залогинен в другом
+--    смысле — нет) + «каталог» только «Одобрено» — чужие «На модерации» не видны.
+--    → В Spring должен в очередь уходить JWT сессии Supabase, либо (приоритет в коде)
+--    чтение через APP_SUPABASE_SERVICE_ROLE_KEY (RLS обходится).
+--
+-- 2) Пустой JWT / истёк / не тот проект: PostgREST снова ведёт себя как anon.
+--
+-- 3) Подзапрос в USING политики staff: EXISTS(SELECT 1 FROM users u JOIN roles r ...).
+--    Ваш пользователь public.users с id = auth.uid() должен существовать, role_id
+--    должен указывать на roles.name IN ('Администратор','Менеджер'). Иначе EXISTS ложь —
+--    даже с валидным JWT очередь пуста.
+--
+-- 4) Данные: у строк properties должны быть moderation_status_id = id статуса
+--    «На модерации» (как в справочнике moderation_statuses), и фильтры на странице
+--    (даты, подстрока) не должны отсекать всё.
+--
+-- 5) Почта владельца: embed users(email) и догрузка /users — для «Менеджер» политика
+--    users «Admins can read all users» (только is_admin) может не отдавать чужие e-mail;
+--    сами карточки properties при этом обычно приходят, если (1)–(3) ок.
+-- =============================================================================

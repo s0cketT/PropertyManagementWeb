@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${detail.property.title}">Объект</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<header th:replace="~{fragments/nav :: navbar}"></header>
+
+<main class="container" th:object="${detail}">
+    <p class="back-row">
+        <a class="link-back" th:href="@{/manager/applications}">← Все заявки</a>
+    </p>
+
+    <p class="flash flash--ok" th:if="${successMessage}" th:text="${successMessage}"></p>
+    <p class="flash flash--err" th:if="${errorMessage}" th:text="${errorMessage}"></p>
+
+    <div class="page-head">
+        <h1 th:text="*{property.title}">Заголовок</h1>
+        <p class="muted"
+           th:if="${detail.property.propertyTypeName != null or detail.property.dealTypeName != null}">
+            <span th:if="${detail.property.propertyTypeName != null}"
+                  th:text="${@ui.propertyType(detail.property.propertyTypeName)}">—</span>
+            <span th:if="${detail.property.propertyTypeName != null and detail.property.dealTypeName != null}"> · </span>
+            <span th:if="${detail.property.dealTypeName != null}"
+                  th:text="${@ui.dealType(detail.property.dealTypeName)}">—</span>
+        </p>
+    </div>
+
+    <section class="card">
+        <h2 class="card__title">Заявка</h2>
+        <dl class="dl-grid">
+            <dt>Номер заявки</dt>
+            <dd th:text="*{application.applicationId}">1</dd>
+            <dt>Статус</dt>
+            <dd><span class="badge" th:text="*{application.statusName}">Новые</span></dd>
+            <dt>Менеджер</dt>
+            <dd th:text="*{application.assignedManagerEmail != null and !application.assignedManagerEmail.isEmpty() ? application.assignedManagerEmail : '—'}">—</dd>
+            <dt>Создана</dt>
+            <dd th:text="*{#temporals.format(application.createdAt, 'dd.MM.yyyy HH:mm')}">—</dd>
+            <dt>Обновлена</dt>
+            <dd th:text="*{application.updatedAt != null ? #temporals.format(application.updatedAt, 'dd.MM.yyyy HH:mm') : '—'}">—</dd>
+            <dt>Сообщение покупателя</dt>
+            <dd th:text="*{application.message != null and !application.message.isEmpty() ? application.message : '—'}">—</dd>
+            <th:block th:if="${detail.application.applicationStatusRaw == 'Completed' or detail.application.applicationStatusRaw == 'Cancelled' or detail.application.applicationStatusRaw == 'Approved'}">
+                <dt>Заметка менеджера</dt>
+                <dd class="multiline"
+                    th:text="*{application.managerNote != null and !application.managerNote.isEmpty() ? application.managerNote : '—'}">—</dd>
+            </th:block>
+        </dl>
+        <form th:if="*{application.canTakeInWork}" class="detail-take-form" method="post"
+              th:action="@{/manager/applications/{id}/take(id=${detail.application.applicationId})}">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <button type="submit" class="btn-apply">Взять в работу</button>
+        </form>
+        <div class="detail-finish-block" th:if="*{application.canCompleteOrCancel}" data-finish-scope>
+            <p class="muted small detail-finish-block__hint">Нажмите «Завершить» или «Отменить», затем при необходимости укажите заметку и подтвердите действие.</p>
+            <div class="detail-finish-trigger-row">
+                <button type="button" class="btn-apply btn-apply--small js-toggle-finish"
+                        data-target-id="detail-finish-complete">Завершить заявку</button>
+                <button type="button" class="btn-cancel--small js-toggle-finish"
+                        data-target-id="detail-finish-cancel">Отменить заявку</button>
+            </div>
+            <div id="detail-finish-complete" class="detail-finish-panel" hidden>
+                <form class="detail-finish-form" method="post"
+                      th:action="@{/manager/applications/{id}/complete(id=${detail.application.applicationId})}">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <label class="detail-finish-form__label">
+                        <span class="label">Заметка при завершении (необязательно)</span>
+                        <textarea class="detail-finish-form__note" name="managerNote" rows="3" maxlength="2000"
+                                  placeholder="Кратко: итог сделки, договорённости…"></textarea>
+                    </label>
+                    <button type="submit" class="btn-apply btn-apply--small">Подтвердить завершение</button>
+                </form>
+            </div>
+            <div id="detail-finish-cancel" class="detail-finish-panel" hidden>
+                <form class="detail-finish-form" method="post"
+                      th:action="@{/manager/applications/{id}/cancel(id=${detail.application.applicationId})}">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <label class="detail-finish-form__label">
+                        <span class="label">Заметка при отмене (необязательно)</span>
+                        <textarea class="detail-finish-form__note" name="managerNote" rows="3" maxlength="2000"
+                                  placeholder="Причина отмены, комментарий…"></textarea>
+                    </label>
+                    <button type="submit" class="btn-cancel--small">Подтвердить отмену</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <div class="two-col">
+        <section class="card">
+            <h2 class="card__title">Покупатель</h2>
+            <p class="muted small section-lead">Заявитель по объекту (данные профиля).</p>
+            <dl class="dl-grid">
+                <dt>Имя</dt>
+                <dd th:text="*{buyer.name != null and !buyer.name.isEmpty() ? buyer.name : '—'}">—</dd>
+                <dt>Электронная почта</dt>
+                <dd th:text="*{buyer.email != null and !buyer.email.isEmpty() ? buyer.email : '—'}">—</dd>
+                <dt>Телефон</dt>
+                <dd th:text="*{buyer.phone != null and !buyer.phone.isEmpty() ? buyer.phone : '—'}">—</dd>
+                <dt>Тип в профиле</dt>
+                <dd th:text="*{buyer.sellerTypeName != null and !buyer.sellerTypeName.isEmpty() ? buyer.sellerTypeName : '—'}">—</dd>
+            </dl>
+        </section>
+        <section class="card">
+            <h2 class="card__title">Владелец объекта</h2>
+            <p class="muted small section-lead">Владелец объявления в системе.</p>
+            <dl class="dl-grid">
+                <dt>Имя</dt>
+                <dd th:text="*{seller.name != null and !seller.name.isEmpty() ? seller.name : '—'}">—</dd>
+                <dt>Электронная почта</dt>
+                <dd th:text="*{seller.email != null and !seller.email.isEmpty() ? seller.email : '—'}">—</dd>
+                <dt>Телефон</dt>
+                <dd th:text="*{seller.phone != null and !seller.phone.isEmpty() ? seller.phone : '—'}">—</dd>
+                <dt>Тип продавца</dt>
+                <dd th:text="*{seller.sellerTypeName != null and !seller.sellerTypeName.isEmpty() ? seller.sellerTypeName : '—'}">—</dd>
+            </dl>
+        </section>
+    </div>
+
+    <section class="card">
+        <h2 class="card__title">Объявление</h2>
+        <dl class="dl-grid">
+            <dt>Цена</dt>
+            <dd th:text="${@ui.formatPriceAndCurrency(detail.property.price, detail.property.currencyCode)}">—</dd>
+            <dt>Площадь</dt>
+            <dd th:text="*{property.area != null ? property.area + ' м²' : '—'}">—</dd>
+            <dt>Модерация</dt>
+            <dd th:text="${@ui.moderationStatus(detail.property.moderationStatus)}">—</dd>
+            <dt>Описание</dt>
+            <dd class="multiline" th:text="*{property.description != null and !property.description.isEmpty() ? property.description : '—'}">—</dd>
+        </dl>
+    </section>
+
+    <section class="card">
+        <h2 class="card__title">Адрес</h2>
+        <dl class="dl-grid">
+            <dt th:if="${detail.property.country != null and !detail.property.country.isEmpty()}">Страна</dt>
+            <dd th:if="${detail.property.country != null and !detail.property.country.isEmpty()}"
+                th:text="${detail.property.country}">—</dd>
+            <dt th:if="${detail.property.region != null and !detail.property.region.isEmpty()}">Область / регион</dt>
+            <dd th:if="${detail.property.region != null and !detail.property.region.isEmpty()}"
+                th:text="${detail.property.region}">—</dd>
+            <dt th:if="${detail.property.city != null and !detail.property.city.isEmpty()}">Город</dt>
+            <dd th:if="${detail.property.city != null and !detail.property.city.isEmpty()}"
+                th:text="${detail.property.city}">—</dd>
+            <dt th:if="${detail.property.street != null and !detail.property.street.isEmpty()}">Улица</dt>
+            <dd th:if="${detail.property.street != null and !detail.property.street.isEmpty()}"
+                th:text="${detail.property.street}">—</dd>
+            <dt th:if="${detail.property.addressHouse != null and !detail.property.addressHouse.isEmpty()}">Дом</dt>
+            <dd th:if="${detail.property.addressHouse != null and !detail.property.addressHouse.isEmpty()}"
+                th:text="${detail.property.addressHouse}">—</dd>
+        </dl>
+        <p class="muted small"
+           th:if="${(detail.property.country == null or detail.property.country.isEmpty())
+           and (detail.property.region == null or detail.property.region.isEmpty())
+           and (detail.property.city == null or detail.property.city.isEmpty())
+           and (detail.property.street == null or detail.property.street.isEmpty())
+           and (detail.property.addressHouse == null or detail.property.addressHouse.isEmpty())}">
+            Адрес не указан.
+        </p>
+    </section>
+
+    <section class="card map-card"
+             th:if="${detail.property.latitude != null and detail.property.longitude != null and yandexMapsApiKey != null and !yandexMapsApiKey.isEmpty()}">
+        <h2 class="card__title">Местоположение на карте</h2>
+        <div id="yandex-map" class="yandex-map" aria-label="Карта"
+             th:data-lat="${detail.property.latitude.toPlainString()}"
+             th:data-lon="${detail.property.longitude.toPlainString()}"
+             th:data-map-label="${@ui.formatPropertyMapLabel(detail.property)}"></div>
+    </section>
+
+    <section class="card" th:if="${detail.property.imageUrls != null and !#arrays.isEmpty(detail.property.imageUrls)}">
+        <h2 class="card__title">Фото</h2>
+        <p class="muted small image-grid__hint">Нажмите на фото, чтобы открыть на весь экран. Листайте стрелками, свайпом или клавишами ← →.</p>
+        <div class="image-grid" id="property-photo-grid" role="list">
+            <button type="button"
+                    class="image-grid__cell"
+                    th:each="url, iter : ${detail.property.imageUrls}"
+                    th:attr="data-index=${iter.index}"
+                    th:aria-label="|Фото ${iter.index + 1}|"
+                    role="listitem">
+                <img th:src="${url}" alt="" loading="lazy" decoding="async"/>
+            </button>
+        </div>
+    </section>
+
+    <section class="card"
+             th:if="${detail.property.apartment.rooms != null or detail.property.apartment.livingArea != null}">
+        <h2 class="card__title">Квартира</h2>
+        <dl class="dl-grid">
+            <dt>Комнат</dt>
+            <dd th:text="${detail.property.apartment.rooms != null ? detail.property.apartment.rooms : '—'}">—</dd>
+            <dt>Смежные комнаты</dt>
+            <dd th:text="${detail.property.apartment.walkthrough != null ? (detail.property.apartment.walkthrough ? 'Да' : 'Нет') : '—'}">—</dd>
+            <dt>Жилая / кухня</dt>
+            <dd th:text="${@ui.formatSlashPair(detail.property.apartment.livingArea, detail.property.apartment.kitchenArea)}">—</dd>
+            <dt>Этаж / этажность</dt>
+            <dd th:text="${@ui.formatSlashPair(detail.property.apartment.floor, detail.property.apartment.totalFloors)}">—</dd>
+            <dt>Высота потолков</dt>
+            <dd th:text="${detail.property.apartment.ceilingHeight != null ? detail.property.apartment.ceilingHeight + ' м' : '—'}">—</dd>
+            <dt>Год постройки</dt>
+            <dd th:text="${detail.property.apartment.yearBuilt != null ? detail.property.apartment.yearBuilt : '—'}">—</dd>
+            <dt th:if="${detail.property.apartment.bathroomType != null}">Санузел</dt>
+            <dd th:if="${detail.property.apartment.bathroomType != null}"
+                th:text="${@ui.refLabel('bathroom_types', detail.property.apartment.bathroomType)}">—</dd>
+            <dt th:if="${detail.property.apartment.balconyType != null}">Балкон</dt>
+            <dd th:if="${detail.property.apartment.balconyType != null}"
+                th:text="${@ui.refLabel('balcony_types', detail.property.apartment.balconyType)}">—</dd>
+            <dt th:if="${detail.property.apartment.repairType != null}">Ремонт</dt>
+            <dd th:if="${detail.property.apartment.repairType != null}"
+                th:text="${@ui.refLabel('apartment_repair_types', detail.property.apartment.repairType)}">—</dd>
+            <dt th:if="${detail.property.apartment.wallMaterial != null}">Материал стен</dt>
+            <dd th:if="${detail.property.apartment.wallMaterial != null}"
+                th:text="${@ui.refLabel('wall_materials', detail.property.apartment.wallMaterial)}">—</dd>
+        </dl>
+    </section>
+
+    <section class="card"
+             th:if="${detail.property.room.roomsTotal != null or detail.property.room.saleArea != null
+             or detail.property.room.bathroomType != null or detail.property.room.repairType != null or detail.property.room.wallMaterial != null}">
+        <h2 class="card__title">Комната</h2>
+        <dl class="dl-grid">
+            <dt>Комнат всего / в продаже</dt>
+            <dd th:text="${@ui.formatSlashPair(detail.property.room.roomsTotal, detail.property.room.roomsForSale)}">—</dd>
+            <dt>Площадь продажи</dt>
+            <dd th:text="${detail.property.room.saleArea != null ? detail.property.room.saleArea + ' м²' : '—'}">—</dd>
+            <dt>Этаж / этажность</dt>
+            <dd th:text="${@ui.formatSlashPair(detail.property.room.floor, detail.property.room.totalFloors)}">—</dd>
+            <dt th:if="${detail.property.room.bathroomType != null}">Санузел</dt>
+            <dd th:if="${detail.property.room.bathroomType != null}"
+                th:text="${@ui.refLabel('bathroom_types', detail.property.room.bathroomType)}">—</dd>
+            <dt th:if="${detail.property.room.repairType != null}">Ремонт</dt>
+            <dd th:if="${detail.property.room.repairType != null}"
+                th:text="${@ui.refLabel('apartment_repair_types', detail.property.room.repairType)}">—</dd>
+            <dt th:if="${detail.property.room.wallMaterial != null}">Материал стен</dt>
+            <dd th:if="${detail.property.room.wallMaterial != null}"
+                th:text="${@ui.refLabel('wall_materials', detail.property.room.wallMaterial)}">—</dd>
+        </dl>
+    </section>
+
+    <section class="card" th:if="${@ui.hasHouseSection(detail.property.houseDetails)}">
+        <h2 class="card__title">Дом</h2>
+        <dl class="dl-grid">
+            <dt th:if="${detail.property.houseDetails.rooms != null}">Комнат</dt>
+            <dd th:if="${detail.property.houseDetails.rooms != null}"
+                th:text="${detail.property.houseDetails.rooms}">—</dd>
+            <dt th:if="${detail.property.houseDetails.houseType != null}">Тип дома</dt>
+            <dd th:if="${detail.property.houseDetails.houseType != null}"
+                th:text="${@ui.formatHouseType(detail.property.houseDetails.houseType)}">—</dd>
+            <dt th:if="${detail.property.houseDetails.landArea != null}">Участок</dt>
+            <dd th:if="${detail.property.houseDetails.landArea != null}"
+                th:text="${detail.property.houseDetails.landArea + ' м²'}">—</dd>
+            <dt th:if="${detail.property.houseDetails.livingArea != null or detail.property.houseDetails.kitchenArea != null}">Жилая / кухня</dt>
+            <dd th:if="${detail.property.houseDetails.livingArea != null or detail.property.houseDetails.kitchenArea != null}"
+                th:text="${@ui.formatSlashPair(detail.property.houseDetails.livingArea, detail.property.houseDetails.kitchenArea)}">—</dd>
+            <dt th:if="${detail.property.houseDetails.floors != null}">Этажей</dt>
+            <dd th:if="${detail.property.houseDetails.floors != null}"
+                th:text="${detail.property.houseDetails.floors}">—</dd>
+            <dt th:if="${detail.property.houseDetails.ceilingHeight != null}">Высота потолков</dt>
+            <dd th:if="${detail.property.houseDetails.ceilingHeight != null}"
+                th:text="${detail.property.houseDetails.ceilingHeight + ' м'}">—</dd>
+            <dt th:if="${detail.property.houseDetails.yearBuilt != null}">Год постройки</dt>
+            <dd th:if="${detail.property.houseDetails.yearBuilt != null}"
+                th:text="${detail.property.houseDetails.yearBuilt}">—</dd>
+            <dt th:if="${detail.property.houseDetails.wallMaterial != null}">Материал стен</dt>
+            <dd th:if="${detail.property.houseDetails.wallMaterial != null}"
+                th:text="${@ui.refLabel('wall_materials', detail.property.houseDetails.wallMaterial)}">—</dd>
+            <dt th:if="${detail.property.houseDetails.roofType != null}">Кровля</dt>
+            <dd th:if="${detail.property.houseDetails.roofType != null}"
+                th:text="${@ui.refLabel('roof_types', detail.property.houseDetails.roofType)}">—</dd>
+            <dt th:if="${detail.property.houseDetails.heatingType != null}">Отопление</dt>
+            <dd th:if="${detail.property.houseDetails.heatingType != null}"
+                th:text="${@ui.refLabel('heating_types', detail.property.houseDetails.heatingType)}">—</dd>
+            <dt th:if="${detail.property.houseDetails.waterType != null}">Водоснабжение</dt>
+            <dd th:if="${detail.property.houseDetails.waterType != null}"
+                th:text="${@ui.refLabel('water_types', detail.property.houseDetails.waterType)}">—</dd>
+            <dt th:if="${detail.property.houseDetails.gasType != null}">Газ</dt>
+            <dd th:if="${detail.property.houseDetails.gasType != null}"
+                th:text="${@ui.refLabel('gas_types', detail.property.houseDetails.gasType)}">—</dd>
+        </dl>
+    </section>
+
+    <section class="card"
+             th:if="${detail.property.commercial.commercialType != null or detail.property.commercial.rooms != null or detail.property.commercial.repairType != null}">
+        <h2 class="card__title">Коммерция</h2>
+        <dl class="dl-grid">
+            <dt>Тип</dt>
+            <dd th:text="${@ui.refLabel('commercial_property_types', detail.property.commercial.commercialType)}">—</dd>
+            <dt th:if="${detail.property.commercial.repairType != null}">Ремонт</dt>
+            <dd th:if="${detail.property.commercial.repairType != null}"
+                th:text="${@ui.refLabel('commercial_repair_types', detail.property.commercial.repairType)}">—</dd>
+            <dt>Этаж / этажность</dt>
+            <dd th:text="${@ui.formatSlashPair(detail.property.commercial.floor, detail.property.commercial.totalFloors)}">—</dd>
+        </dl>
+    </section>
+
+    <section class="card"
+             th:if="${detail.property.garage.heatingType != null or detail.property.garage.parkingType != null}">
+        <h2 class="card__title">Гараж</h2>
+        <dl class="dl-grid">
+            <dt>Отопление</dt>
+            <dd th:text="${@ui.refLabel('heating_types', detail.property.garage.heatingType)}">—</dd>
+            <dt>Парковка</dt>
+            <dd th:text="${@ui.refLabel('parking_types', detail.property.garage.parkingType)}">—</dd>
+        </dl>
+    </section>
+
+    <section class="card amenities-card"
+             th:if="${(detail.property.buildingAmenities != null and !#arrays.isEmpty(detail.property.buildingAmenities))
+             or (detail.property.houseAmenities != null and !#arrays.isEmpty(detail.property.houseAmenities))
+             or (detail.property.commercialAmenities != null and !#arrays.isEmpty(detail.property.commercialAmenities))}">
+        <h2 class="card__title">Удобства</h2>
+        <div class="amenity-groups">
+            <div class="amenity-group amenity-group--building"
+                 th:if="${detail.property.buildingAmenities != null and !#arrays.isEmpty(detail.property.buildingAmenities)}">
+                <h3 class="amenity-group__title">Здание и подъезд</h3>
+                <ul class="amenity-chips" aria-label="Удобства здания">
+                    <li class="amenity-chip" th:each="t : ${detail.property.buildingAmenities}"
+                        th:text="${@ui.refLabel('building_amenities', t)}">—</li>
+                </ul>
+            </div>
+            <div class="amenity-group amenity-group--house"
+                 th:if="${detail.property.houseAmenities != null and !#arrays.isEmpty(detail.property.houseAmenities)}">
+                <h3 class="amenity-group__title">Дом и участок</h3>
+                <ul class="amenity-chips" aria-label="Удобства дома">
+                    <li class="amenity-chip" th:each="t : ${detail.property.houseAmenities}"
+                        th:text="${@ui.refLabel('house_amenities', t)}">—</li>
+                </ul>
+            </div>
+            <div class="amenity-group amenity-group--commercial"
+                 th:if="${detail.property.commercialAmenities != null and !#arrays.isEmpty(detail.property.commercialAmenities)}">
+                <h3 class="amenity-group__title">Коммерческое помещение</h3>
+                <ul class="amenity-chips" aria-label="Удобства коммерции">
+                    <li class="amenity-chip" th:each="t : ${detail.property.commercialAmenities}"
+                        th:text="${@ui.refLabel('commercial_amenities', t)}">—</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <th:block th:if="${detail.property.latitude != null and detail.property.longitude != null and yandexMapsApiKey != null and !yandexMapsApiKey.isEmpty()}">
+        <script type="text/javascript" th:src="|https://api-maps.yandex.ru/2.1/?apikey=${yandexMapsApiKey}&amp;lang=ru_RU|"></script>
+        <script type="text/javascript" th:src="@{/js/property-yandex-map.js}"></script>
+    </th:block>
+</main>
+
+<div id="photo-lightbox"
+     class="photo-lightbox"
+     hidden
+     role="dialog"
+     aria-modal="true"
+     aria-label="Просмотр фотографий"
+     th:if="${detail.property.imageUrls != null and !#arrays.isEmpty(detail.property.imageUrls)}">
+    <button type="button" class="photo-lightbox__close" aria-label="Закрыть">&times;</button>
+    <button type="button" class="photo-lightbox__nav photo-lightbox__nav--prev" aria-label="Предыдущее фото">‹</button>
+    <button type="button" class="photo-lightbox__nav photo-lightbox__nav--next" aria-label="Следующее фото">›</button>
+    <div class="photo-lightbox__stage">
+        <img class="photo-lightbox__img" src="" alt="Фото объекта"/>
+        <p class="photo-lightbox__counter" aria-live="polite"></p>
+    </div>
+</div>
+
+<script th:if="${detail.property.imageUrls != null and !#arrays.isEmpty(detail.property.imageUrls)}"
+        type="text/javascript" th:inline="none">
+    (function () {
+        var lb = document.getElementById('photo-lightbox');
+        var grid = document.getElementById('property-photo-grid');
+        if (!lb || !grid) return;
+        var imgs = grid.querySelectorAll('.image-grid__cell img');
+        var urls = Array.prototype.map.call(imgs, function (img) { return img.getAttribute('src'); });
+        var idx = 0;
+        var imgEl = lb.querySelector('.photo-lightbox__img');
+        var counter = lb.querySelector('.photo-lightbox__counter');
+        var body = document.body;
+
+        function render() {
+            if (!urls.length) return;
+            idx = (idx + urls.length) % urls.length;
+            imgEl.src = urls[idx];
+            counter.textContent = (idx + 1) + ' / ' + urls.length;
+        }
+
+        function open(at) {
+            idx = typeof at === 'number' ? at : 0;
+            render();
+            lb.hidden = false;
+            body.classList.add('photo-lightbox-open');
+        }
+
+        function close() {
+            lb.hidden = true;
+            body.classList.remove('photo-lightbox-open');
+            imgEl.removeAttribute('src');
+        }
+
+        function next() { idx++; render(); }
+        function prev() { idx--; render(); }
+
+        grid.addEventListener('click', function (e) {
+            var btn = e.target.closest('.image-grid__cell');
+            if (!btn) return;
+            var i = parseInt(btn.getAttribute('data-index'), 10);
+            if (!isNaN(i)) open(i);
+        });
+
+        lb.addEventListener('click', function (e) {
+            if (e.target === lb) close();
+        });
+        lb.querySelector('.photo-lightbox__close').addEventListener('click', function (e) {
+            e.stopPropagation();
+            close();
+        });
+        lb.querySelector('.photo-lightbox__nav--prev').addEventListener('click', function (e) { e.stopPropagation(); prev(); });
+        lb.querySelector('.photo-lightbox__nav--next').addEventListener('click', function (e) { e.stopPropagation(); next(); });
+
+        imgEl.addEventListener('click', function (e) { e.stopPropagation(); });
+
+        document.addEventListener('keydown', function (e) {
+            if (lb.hidden) return;
+            if (e.key === 'Escape') {
+                close();
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                next();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prev();
+            }
+        });
+
+        var touchStartX = null;
+        lb.addEventListener('touchstart', function (e) {
+            if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+        }, { passive: true });
+        lb.addEventListener('touchend', function (e) {
+            if (touchStartX == null || !e.changedTouches.length) return;
+            var dx = e.changedTouches[0].clientX - touchStartX;
+            touchStartX = null;
+            if (Math.abs(dx) < 50) return;
+            if (dx < 0) next(); else prev();
+        }, { passive: true });
+    })();
+</script>
+<script type="text/javascript" th:src="@{/js/manager-finish-forms.js}" defer></script>
+</body>
+</html>

@@ -1,0 +1,1839 @@
+create table public.apartment_properties (
+  property_id integer not null,
+  rooms integer null,
+  is_walkthrough boolean null,
+  living_area numeric(10, 2) null,
+  kitchen_area numeric(10, 2) null,
+  bathroom_type_id integer null,
+  balcony_type_id integer null,
+  ceiling_height numeric(4, 2) null,
+  repair_type_id integer null,
+  floor integer null,
+  total_floors integer null,
+  wall_material_id integer null,
+  year_built integer null,
+  constraint apartment_properties_pkey primary key (property_id),
+  constraint apartment_properties_balcony_type_id_fkey foreign KEY (balcony_type_id) references balcony_types (id),
+  constraint apartment_properties_bathroom_type_id_fkey foreign KEY (bathroom_type_id) references bathroom_types (id),
+  constraint apartment_properties_property_id_fkey foreign KEY (property_id) references properties (id) on delete CASCADE,
+  constraint apartment_properties_repair_type_id_fkey foreign KEY (repair_type_id) references apartment_repair_types (id),
+  constraint apartment_properties_wall_material_id_fkey foreign KEY (wall_material_id) references wall_materials (id)
+) TABLESPACE pg_default;
+
+create table public.apartment_repair_types (
+  id serial not null,
+  name character varying(50) not null,
+  constraint apartment_repair_types_pkey primary key (id),
+  constraint apartment_repair_types_name_key unique (name)
+) TABLESPACE pg_default;
+create table public.balcony_types (
+  id serial not null,
+  name character varying(50) not null,
+  constraint balcony_types_pkey primary key (id),
+  constraint balcony_types_name_key unique (name)
+) TABLESPACE pg_default;
+create table public.bathroom_types (
+  id serial not null,
+  name character varying(50) not null,
+  constraint bathroom_types_pkey primary key (id),
+  constraint bathroom_types_name_key unique (name)
+) TABLESPACE pg_default;
+create table public.building_amenities (
+  id serial not null,
+  name character varying(100) not null,
+  constraint building_amenities_pkey primary key (id),
+  constraint building_amenities_name_key unique (name)
+) TABLESPACE pg_default;
+create table public.commercial_amenities (
+  id serial not null,
+  name character varying(100) not null,
+  constraint commercial_amenities_pkey primary key (id),
+  constraint commercial_amenities_name_key unique (name)
+) TABLESPACE pg_default;
+create table public.commercial_properties (
+  property_id integer not null,
+  commercial_type_id integer null,
+  rooms integer null,
+  floor integer null,
+  total_floors integer null,
+  repair_type_id integer null,
+  constraint commercial_properties_pkey primary key (property_id),
+  constraint commercial_properties_commercial_type_id_fkey foreign KEY (commercial_type_id) references commercial_property_types (id),
+  constraint commercial_properties_property_id_fkey foreign KEY (property_id) references properties (id) on delete CASCADE,
+  constraint commercial_properties_repair_type_id_fkey foreign KEY (repair_type_id) references commercial_repair_types (id)
+) TABLESPACE pg_default;
+create table public.commercial_property_types (
+  id serial not null,
+  name character varying(50) not null,
+  constraint commercial_property_types_pkey primary key (id),
+  constraint commercial_property_types_name_key unique (name)
+) TABLESPACE pg_default;
+create table public.commercial_repair_types (
+  id serial not null,
+  name character varying(50) not null,
+  constraint commercial_repair_types_pkey primary key (id),
+  constraint commercial_repair_types_name_key unique (name)
+) TABLESPACE pg_default;
+create table public.currencies (
+  id serial not null,
+  code character varying(10) not null,
+  constraint currencies_pkey primary key (id),
+  constraint currencies_code_key unique (code)
+) TABLESPACE pg_default;
+create table public.currencies (
+  id serial not null,
+  code character varying(10) not null,
+  constraint currencies_pkey primary key (id),
+  constraint currencies_code_key unique (code)
+) TABLESPACE pg_default;
+create table public.favorite_properties (
+  user_id uuid not null,
+  property_id integer not null,
+  created_at timestamp with time zone null default now(),
+  constraint favorite_properties_pkey primary key (user_id, property_id),
+  constraint favorite_properties_property_id_fkey foreign KEY (property_id) references properties (id) on delete CASCADE,
+  constraint favorite_properties_user_id_fkey foreign KEY (user_id) references users (id) on delete CASCADE
+) TABLESPACE pg_default;
+create table public.garage_properties (
+  property_id integer not null,
+  heating_type_id integer null,
+  parking_type_id integer null,
+  constraint garage_properties_pkey primary key (property_id),
+  constraint garage_properties_heating_type_id_fkey foreign KEY (heating_type_id) references heating_types (id),
+  constraint garage_properties_parking_type_id_fkey foreign KEY (parking_type_id) references parking_types (id),
+  constraint garage_properties_property_id_fkey foreign KEY (property_id) references properties (id) on delete CASCADE
+) TABLESPACE pg_default;
+create table public.gas_types (
+  id serial not null,
+  name character varying(50) not null,
+  constraint gas_types_pkey primary key (id),
+  constraint gas_types_name_key unique (name)
+) TABLESPACE pg_default;
+create table public.heating_types (
+  id serial not null,
+  name character varying(50) not null,
+  constraint heating_types_pkey primary key (id),
+  constraint heating_types_name_key unique (name)
+) TABLESPACE pg_default;
+create table public.house_amenities (
+  id serial not null,
+  name character varying(100) not null,
+  constraint house_amenities_pkey primary key (id),
+  constraint house_amenities_name_key unique (name)
+) TABLESPACE pg_default;
+create table public.house_amenities (
+  id serial not null,
+  name character varying(100) not null,
+  constraint house_amenities_pkey primary key (id),
+  constraint house_amenities_name_key unique (name)
+) TABLESPACE pg_default;
+create table public.house_types (
+  id serial not null,
+  name character varying(50) not null,
+  constraint house_types_pkey primary key (id),
+  constraint house_types_name_key unique (name)
+) TABLESPACE pg_default;
+create table public.parking_types (
+  id serial not null,
+  name character varying(50) not null,
+  constraint parking_types_pkey primary key (id),
+  constraint parking_types_name_key unique (name)
+) TABLESPACE pg_default;
+
+-- =========================
+-- РОЛИ И СТАТУСЫ МОДЕРАЦИИ (см. sql/roles_and_moderation.sql)
+-- =========================
+
+create table public.roles (
+  id serial not null,
+  name text not null,
+  constraint roles_pkey primary key (id),
+  constraint roles_name_key unique (name)
+) TABLESPACE pg_default;
+
+insert into public.roles (name) values
+  ('Администратор'),
+  ('Пользователь'),
+  ('Менеджер')
+on conflict (name) do nothing;
+
+create table public.moderation_statuses (
+  id serial not null,
+  name text not null,
+  constraint moderation_statuses_pkey primary key (id),
+  constraint moderation_statuses_name_key unique (name)
+) TABLESPACE pg_default;
+
+insert into public.moderation_statuses (name) values
+  ('На модерации'),
+  ('Отклонено'),
+  ('Одобрено'),
+  ('В работе'),
+  ('Выполнена')
+on conflict (name) do nothing;
+
+create or replace function public.default_role_user_id()
+returns integer
+language sql
+stable
+as $$
+  select id from public.roles where name = 'Пользователь' limit 1;
+$$;
+
+create or replace function public.default_moderation_pending_id()
+returns integer
+language sql
+stable
+as $$
+  select id from public.moderation_statuses where name = 'На модерации' limit 1;
+$$;
+
+create table public.users (
+  id uuid not null,
+  name character varying(100) null,
+  email character varying(100) not null,
+  phone character varying(32) not null default '+375297977666',
+  seller_type_id integer null,
+  role_id integer not null default public.default_role_user_id(),
+  created_at timestamp with time zone null default now(),
+  avatar_url text null,
+  app_rating smallint null,
+  constraint users_app_rating_range check (app_rating is null or (app_rating >= 1 and app_rating <= 5)),
+  constraint users_pkey primary key (id),
+  constraint users_email_key unique (email),
+  constraint users_id_fkey foreign KEY (id) references auth.users (id) on delete CASCADE,
+  constraint users_seller_type_id_fkey foreign KEY (seller_type_id) references seller_types (id),
+  constraint users_role_id_fkey foreign KEY (role_id) references roles (id) on delete restrict
+) TABLESPACE pg_default;
+
+create index IF not exists idx_users_role_id on public.users using btree (role_id) TABLESPACE pg_default;
+
+-- =========================
+-- RLS: функция is_admin (политики для public.users — в политики.txt)
+-- =========================
+
+create or replace function public.is_admin(p_uid uuid)
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1
+    from public.users u
+    join public.roles r on r.id = u.role_id
+    where u.id = p_uid and r.name = 'Администратор'
+  );
+$$;
+
+comment on function public.is_admin(uuid) is
+  'RLS: проверка администратора без рекурсии по public.users.';
+
+grant execute on function public.is_admin(uuid) to authenticated;
+
+-- Колонки модерации (admin_id, admin_comment): sql/alter_properties_admin_moderation.sql
+create table public.properties (
+  id serial not null,
+  title text not null,
+  price numeric(12, 2) not null,
+  currency_id integer not null,
+  area numeric(10, 2) null,
+  type_id integer not null,
+  owner_id uuid not null,
+  created_at timestamp without time zone null default now(),
+  deal_type_id integer not null,
+  description text null,
+  moderation_status_id integer not null default public.default_moderation_pending_id(),
+  admin_id uuid null,
+  admin_comment text null,
+  constraint properties_pkey primary key (id),
+  constraint fk_properties_deal_type foreign KEY (deal_type_id) references deal_types (id),
+  constraint properties_currency_id_fkey foreign KEY (currency_id) references currencies (id),
+  constraint properties_owner_id_fkey foreign KEY (owner_id) references users (id) on delete CASCADE,
+  constraint properties_type_id_fkey foreign KEY (type_id) references property_types (id),
+  constraint properties_moderation_status_id_fkey foreign KEY (moderation_status_id) references moderation_statuses (id),
+  constraint properties_admin_id_fkey foreign KEY (admin_id) references users (id) on delete SET NULL
+) TABLESPACE pg_default;
+
+create index IF not exists idx_properties_type on public.properties using btree (type_id) TABLESPACE pg_default;
+
+create index IF not exists idx_properties_price on public.properties using btree (price) TABLESPACE pg_default;
+
+create index IF not exists idx_properties_owner on public.properties using btree (owner_id) TABLESPACE pg_default;
+
+create index IF not exists idx_properties_moderation_status on public.properties using btree (moderation_status_id) TABLESPACE pg_default;
+
+create index IF not exists idx_properties_admin on public.properties using btree (admin_id) TABLESPACE pg_default;
+
+comment on column public.properties.admin_id is
+  'Администратор, принявший решение по модерации; null до одобрения или отклонения.';
+
+comment on column public.properties.admin_comment is
+  'Комментарий администратора (например причина отклонения); при одобрении обычно null.';
+
+create table public.property_building_amenities (
+  property_id integer not null,
+  amenity_id integer not null,
+  constraint property_building_amenities_pkey primary key (property_id, amenity_id),
+  constraint property_building_amenities_amenity_id_fkey foreign KEY (amenity_id) references building_amenities (id),
+  constraint property_building_amenities_property_id_fkey foreign KEY (property_id) references properties (id) on delete CASCADE
+) TABLESPACE pg_default;
+create table public.property_commercial_amenities (
+  property_id integer not null,
+  amenity_id integer not null,
+  constraint property_commercial_amenities_pkey primary key (property_id, amenity_id),
+  constraint property_commercial_amenities_amenity_id_fkey foreign KEY (amenity_id) references commercial_amenities (id),
+  constraint property_commercial_amenities_property_id_fkey foreign KEY (property_id) references properties (id) on delete CASCADE
+) TABLESPACE pg_default;
+create table public.property_house_amenities (
+  property_id integer not null,
+  amenity_id integer not null,
+  constraint property_house_amenities_pkey primary key (property_id, amenity_id),
+  constraint property_house_amenities_amenity_id_fkey foreign KEY (amenity_id) references house_amenities (id),
+  constraint property_house_amenities_property_id_fkey foreign KEY (property_id) references properties (id) on delete CASCADE
+) TABLESPACE pg_default;
+create table public.property_images (
+  id serial not null,
+  property_id integer not null,
+  url text not null,
+  constraint property_images_pkey primary key (id),
+  constraint property_images_property_id_fkey foreign KEY (property_id) references properties (id) on delete CASCADE
+) TABLESPACE pg_default;
+
+create index IF not exists idx_images_property on public.property_images using btree (property_id) TABLESPACE pg_default;
+create table public.property_locations (
+  property_id integer not null,
+  country character varying(100) null,
+  region character varying(100) null,
+  city character varying(100) null,
+  street character varying(100) null,
+  house character varying(20) null,
+  latitude numeric(9, 6) not null,
+  longitude numeric(9, 6) not null,
+  constraint property_locations_pkey primary key (property_id),
+  constraint property_locations_property_id_fkey foreign KEY (property_id) references properties (id) on delete CASCADE
+) TABLESPACE pg_default;
+create table public.property_types (
+  id serial not null,
+  name character varying(50) not null,
+  constraint property_types_pkey primary key (id),
+  constraint property_types_name_key unique (name)
+) TABLESPACE pg_default;
+create table public.roof_types (
+  id serial not null,
+  name character varying(50) not null,
+  constraint roof_types_pkey primary key (id),
+  constraint roof_types_name_key unique (name)
+) TABLESPACE pg_default;
+create table public.room_properties (
+  property_id integer not null,
+  rooms_total integer null,
+  rooms_for_sale integer null,
+  sale_area numeric(10, 2) null,
+  kitchen_area numeric(10, 2) null,
+  bathroom_type_id integer null,
+  ceiling_height numeric(4, 2) null,
+  repair_type_id integer null,
+  floor integer null,
+  total_floors integer null,
+  wall_material_id integer null,
+  constraint room_properties_pkey primary key (property_id),
+  constraint room_properties_bathroom_type_id_fkey foreign KEY (bathroom_type_id) references bathroom_types (id),
+  constraint room_properties_property_id_fkey foreign KEY (property_id) references properties (id) on delete CASCADE,
+  constraint room_properties_repair_type_id_fkey foreign KEY (repair_type_id) references apartment_repair_types (id),
+  constraint room_properties_wall_material_id_fkey foreign KEY (wall_material_id) references wall_materials (id)
+) TABLESPACE pg_default;
+create table public.room_properties (
+  property_id integer not null,
+  rooms_total integer null,
+  rooms_for_sale integer null,
+  sale_area numeric(10, 2) null,
+  kitchen_area numeric(10, 2) null,
+  bathroom_type_id integer null,
+  ceiling_height numeric(4, 2) null,
+  repair_type_id integer null,
+  floor integer null,
+  total_floors integer null,
+  wall_material_id integer null,
+  constraint room_properties_pkey primary key (property_id),
+  constraint room_properties_bathroom_type_id_fkey foreign KEY (bathroom_type_id) references bathroom_types (id),
+  constraint room_properties_property_id_fkey foreign KEY (property_id) references properties (id) on delete CASCADE,
+  constraint room_properties_repair_type_id_fkey foreign KEY (repair_type_id) references apartment_repair_types (id),
+  constraint room_properties_wall_material_id_fkey foreign KEY (wall_material_id) references wall_materials (id)
+) TABLESPACE pg_default;
+create table public.wall_materials (
+  id serial not null,
+  name character varying(50) not null,
+  constraint wall_materials_pkey primary key (id),
+  constraint wall_materials_name_key unique (name)
+) TABLESPACE pg_default;
+
+create table public.water_types (
+  id serial not null,
+  name character varying(50) not null,
+  constraint water_types_pkey primary key (id),
+  constraint water_types_name_key unique (name)
+) TABLESPACE pg_default;
+
+-- =========================
+-- ЗАЯВКИ НА ОБЪЯВЛЕНИЯ
+-- Канонический деплой: sql/property_applications.sql (удаление application_statuses, RLS).
+-- Статус заявки: moderation_statuses, по умолчанию «На модерации» (default_moderation_pending_id).
+-- =========================
+
+create table public.property_applications (
+  id bigint generated always as identity not null,
+  property_id integer not null,
+  applicant_user_id uuid not null,
+  moderation_status_id integer not null default public.default_moderation_pending_id(),
+  comment text null,
+  manager_comment text null,
+  assigned_manager_id uuid null,
+  created_at timestamp with time zone not null default now(),
+  updated_at timestamp with time zone not null default now(),
+  constraint property_applications_pkey primary key (id),
+  constraint property_applications_property_id_fkey foreign key (property_id) references public.properties (id) on delete cascade,
+  constraint property_applications_applicant_user_id_fkey foreign key (applicant_user_id) references public.users (id) on delete cascade,
+  constraint property_applications_moderation_status_id_fkey foreign key (moderation_status_id) references public.moderation_statuses (id),
+  constraint property_applications_assigned_manager_fkey foreign key (assigned_manager_id) references public.users (id) on delete set null
+) TABLESPACE pg_default;
+
+create index idx_property_applications_property_id on public.property_applications using btree (property_id) TABLESPACE pg_default;
+
+create index idx_property_applications_applicant on public.property_applications using btree (applicant_user_id) TABLESPACE pg_default;
+
+create index idx_property_applications_moderation_status on public.property_applications using btree (moderation_status_id) TABLESPACE pg_default;
+
+create index idx_property_applications_assigned_manager on public.property_applications using btree (assigned_manager_id) TABLESPACE pg_default;
+
+-- RLS и политики для этой таблицы: политики.txt (фрагмент в конце) и исполняемый sql/property_applications.sql
+
+-- Политика RLS для anon на public.users использует эту функцию (см. sql/supabase_anon_users_select_for_applications.sql).
+-- SECURITY DEFINER нужен, чтобы не было рекурсии RLS между users, properties и property_applications.
+create or replace function public.user_is_visible_to_anon(p_user_id uuid)
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1 from public.properties p where p.owner_id = p_user_id
+  )
+  or exists (
+    select 1 from public.property_applications pa where pa.applicant_user_id = p_user_id
+  );
+$$;
+
+
+-- =========================
+-- AUTH TRIGGER (auto create profile)
+-- Исходник: sql/handle_confirmed_user.sql (phone из raw_user_meta_data.phone при регистрации)
+-- =========================
+
+create or replace function public.handle_confirmed_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_name text;
+  v_seller_type text;
+  v_seller_type_id int;
+  v_phone text;
+begin
+  if new.email_confirmed_at is not null then
+
+    v_name := new.raw_user_meta_data->>'first_name';
+    v_seller_type := new.raw_user_meta_data->>'seller_type';
+    v_phone := nullif(trim(new.raw_user_meta_data->>'phone'), '');
+
+    select id into v_seller_type_id
+    from public.seller_types
+    where name = v_seller_type
+    limit 1;
+
+    insert into public.users (
+      id,
+      name,
+      email,
+      phone,
+      seller_type_id
+    )
+    values (
+      new.id,
+      v_name,
+      new.email,
+      coalesce(v_phone, '+375297977666'),
+      v_seller_type_id
+    )
+    on conflict (id) do nothing;
+
+  end if;
+
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_confirmed
+after update on auth.users
+for each row
+when (old.email_confirmed_at is null and new.email_confirmed_at is not null)
+execute function public.handle_confirmed_user();
+
+
+
+
+
+-- create_full_property: полный деплой с удалением перегрузок — sql/rpc_create_full_property.sql
+-- Обязательные аргументы без DEFAULT — только в начале (PostgreSQL 42P13).
+create or replace function public.create_full_property(
+    p_title text,
+    p_price numeric,
+    p_currency text,
+    p_type text,
+    p_deal_type text,
+    p_owner_id uuid,
+    p_country text,
+    p_city text,
+    p_lat numeric,
+    p_lng numeric,
+
+    p_description text default null,
+    p_region text default null,
+    p_street text default null,
+    p_house text default null,
+
+    p_rooms int default null,
+    p_floor int default null,
+    p_total_floors int default null,
+    p_year_built int default null,
+
+    p_commercial_amenities text[] default '{}',
+    p_building_amenities text[] default '{}',
+    p_house_amenities text[] default '{}',
+
+    p_commercial_type text default null,
+    p_commercial_repair_type text default null,
+
+    p_is_walkthrough boolean default null,
+    p_living_area numeric default null,
+    p_kitchen_area numeric default null,
+    p_bathroom_type text default null,
+    p_balcony_type text default null,
+    p_ceiling_height numeric default null,
+    p_apartment_repair_type text default null,
+    p_wall_material text default null,
+
+    p_rooms_total int default null,
+    p_rooms_for_sale int default null,
+    p_sale_area numeric default null,
+
+    p_house_type text default null,
+    p_land_area numeric default null,
+    p_floors int default null,
+    p_roof_type text default null,
+    p_heating_type text default null,
+    p_water_type text default null,
+    p_gas_type text default null,
+
+    p_parking_type text default null
+)
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+    new_property_id int;
+    v_currency_id int;
+    v_type_id int;
+    v_deal_type_id int;
+    v_rooms_total int;
+begin
+    select id into v_currency_id from currencies where code = p_currency;
+    select id into v_type_id from property_types where name = p_type;
+    select id into v_deal_type_id from deal_types where name = p_deal_type;
+
+    if v_currency_id is null then
+        raise exception 'Unknown currency: %', p_currency;
+    end if;
+    if v_type_id is null then
+        raise exception 'Unknown property type: %', p_type;
+    end if;
+    if v_deal_type_id is null then
+        raise exception 'Unknown deal type: %', p_deal_type;
+    end if;
+
+    insert into properties (
+        title,
+        price,
+        currency_id,
+        type_id,
+        deal_type_id,
+        owner_id,
+        description
+    )
+    values (
+        p_title,
+        p_price,
+        v_currency_id,
+        v_type_id,
+        v_deal_type_id,
+        p_owner_id,
+        nullif(trim(p_description), '')
+    )
+    returning id into new_property_id;
+
+    insert into property_locations (
+        property_id,
+        country,
+        region,
+        city,
+        street,
+        house,
+        latitude,
+        longitude
+    )
+    values (
+        new_property_id,
+        p_country,
+        nullif(trim(p_region), ''),
+        p_city,
+        nullif(trim(p_street), ''),
+        nullif(trim(p_house), ''),
+        p_lat,
+        p_lng
+    );
+
+    v_rooms_total := coalesce(p_rooms_total, p_rooms);
+
+    if p_type = 'APARTMENT' then
+        insert into apartment_properties (
+            property_id,
+            rooms,
+            is_walkthrough,
+            living_area,
+            kitchen_area,
+            bathroom_type_id,
+            balcony_type_id,
+            ceiling_height,
+            repair_type_id,
+            floor,
+            total_floors,
+            wall_material_id,
+            year_built
+        )
+        values (
+            new_property_id,
+            p_rooms,
+            p_is_walkthrough,
+            p_living_area,
+            p_kitchen_area,
+            (select id from bathroom_types where name = p_bathroom_type),
+            (select id from balcony_types where name = p_balcony_type),
+            p_ceiling_height,
+            (select id from apartment_repair_types where name = p_apartment_repair_type),
+            p_floor,
+            p_total_floors,
+            (select id from wall_materials where name = p_wall_material),
+            p_year_built
+        );
+
+    elsif p_type = 'ROOM' then
+        insert into room_properties (
+            property_id,
+            rooms_total,
+            rooms_for_sale,
+            sale_area,
+            kitchen_area,
+            bathroom_type_id,
+            ceiling_height,
+            repair_type_id,
+            floor,
+            total_floors,
+            wall_material_id
+        )
+        values (
+            new_property_id,
+            v_rooms_total,
+            p_rooms_for_sale,
+            p_sale_area,
+            p_kitchen_area,
+            (select id from bathroom_types where name = p_bathroom_type),
+            p_ceiling_height,
+            (select id from apartment_repair_types where name = p_apartment_repair_type),
+            p_floor,
+            p_total_floors,
+            (select id from wall_materials where name = p_wall_material)
+        );
+
+    elsif p_type = 'HOUSE' then
+        insert into house_properties (
+            property_id,
+            house_type_id,
+            rooms,
+            land_area,
+            living_area,
+            kitchen_area,
+            floors,
+            ceiling_height,
+            year_built,
+            wall_material_id,
+            roof_type_id,
+            heating_type_id,
+            water_type_id,
+            gas_type_id
+        )
+        values (
+            new_property_id,
+            (select id from house_types where name = p_house_type),
+            p_rooms,
+            p_land_area,
+            p_living_area,
+            p_kitchen_area,
+            p_floors,
+            p_ceiling_height,
+            p_year_built,
+            (select id from wall_materials where name = p_wall_material),
+            (select id from roof_types where name = p_roof_type),
+            (select id from heating_types where name = p_heating_type),
+            (select id from water_types where name = p_water_type),
+            (select id from gas_types where name = p_gas_type)
+        );
+
+    elsif p_type = 'COMMERCIAL' then
+        insert into commercial_properties (
+            property_id,
+            commercial_type_id,
+            rooms,
+            floor,
+            total_floors,
+            repair_type_id
+        )
+        values (
+            new_property_id,
+            (select id from commercial_property_types where name = p_commercial_type),
+            p_rooms,
+            p_floor,
+            p_total_floors,
+            (select id from commercial_repair_types where name = p_commercial_repair_type)
+        );
+
+    elsif p_type = 'GARAGE' then
+        insert into garage_properties (
+            property_id,
+            heating_type_id,
+            parking_type_id
+        )
+        values (
+            new_property_id,
+            (select id from heating_types where name = p_heating_type),
+            (select id from parking_types where name = p_parking_type)
+        );
+
+    else
+        raise exception 'Unsupported property type: %', p_type;
+    end if;
+
+    insert into property_commercial_amenities (property_id, amenity_id)
+    select new_property_id, id
+    from commercial_amenities
+    where name = any(p_commercial_amenities);
+
+    insert into property_building_amenities (property_id, amenity_id)
+    select new_property_id, id
+    from building_amenities
+    where name = any(p_building_amenities);
+
+    insert into property_house_amenities (property_id, amenity_id)
+    select new_property_id, id
+    from house_amenities
+    where name = any(p_house_amenities);
+
+    return new_property_id;
+end
+$fn$;
+
+do $grant$
+begin
+    execute (
+        select 'grant execute on function ' || p.oid::regprocedure::text || ' to authenticated'
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public'
+          and p.proname = 'create_full_property'
+        limit 1
+    );
+end
+$grant$;
+
+-- update_full_property: sql/rpc_update_full_property.sql
+create or replace function public.update_full_property(
+    p_property_id int,
+    p_title text,
+    p_price numeric,
+    p_currency text,
+    p_type text,
+    p_deal_type text,
+    p_country text,
+    p_city text,
+    p_lat numeric,
+    p_lng numeric,
+
+    p_description text default null,
+    p_region text default null,
+    p_street text default null,
+    p_house text default null,
+
+    p_rooms int default null,
+    p_floor int default null,
+    p_total_floors int default null,
+    p_year_built int default null,
+
+    p_commercial_amenities text[] default '{}',
+    p_building_amenities text[] default '{}',
+    p_house_amenities text[] default '{}',
+
+    p_commercial_type text default null,
+    p_commercial_repair_type text default null,
+
+    p_is_walkthrough boolean default null,
+    p_living_area numeric default null,
+    p_kitchen_area numeric default null,
+    p_bathroom_type text default null,
+    p_balcony_type text default null,
+    p_ceiling_height numeric default null,
+    p_apartment_repair_type text default null,
+    p_wall_material text default null,
+
+    p_rooms_total int default null,
+    p_rooms_for_sale int default null,
+    p_sale_area numeric default null,
+
+    p_house_type text default null,
+    p_land_area numeric default null,
+    p_floors int default null,
+    p_roof_type text default null,
+    p_heating_type text default null,
+    p_water_type text default null,
+    p_gas_type text default null,
+
+    p_parking_type text default null,
+
+    p_area numeric default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+    v_currency_id int;
+    v_type_id int;
+    v_deal_type_id int;
+    v_rooms_total int;
+    v_uid uuid;
+begin
+    v_uid := auth.uid();
+    if v_uid is null then
+        raise exception 'Not authenticated';
+    end if;
+
+    if not exists (
+        select 1
+        from public.properties p
+        where p.id = p_property_id
+          and p.owner_id = v_uid
+    ) then
+        raise exception 'Property not found or access denied';
+    end if;
+
+    select id into v_currency_id from currencies where code = p_currency;
+    select id into v_type_id from property_types where name = p_type;
+    select id into v_deal_type_id from deal_types where name = p_deal_type;
+
+    if v_currency_id is null then
+        raise exception 'Unknown currency: %', p_currency;
+    end if;
+    if v_type_id is null then
+        raise exception 'Unknown property type: %', p_type;
+    end if;
+    if v_deal_type_id is null then
+        raise exception 'Unknown deal type: %', p_deal_type;
+    end if;
+
+    update public.properties
+    set
+        title = p_title,
+        price = p_price,
+        area = p_area,
+        currency_id = v_currency_id,
+        type_id = v_type_id,
+        deal_type_id = v_deal_type_id,
+        description = nullif(trim(p_description), ''),
+        moderation_status_id = public.default_moderation_pending_id(),
+        admin_id = null,
+        admin_comment = null
+    where id = p_property_id;
+
+    update public.property_locations
+    set
+        country = p_country,
+        region = nullif(trim(p_region), ''),
+        city = p_city,
+        street = nullif(trim(p_street), ''),
+        house = nullif(trim(p_house), ''),
+        latitude = p_lat,
+        longitude = p_lng
+    where property_id = p_property_id;
+
+    delete from public.apartment_properties where property_id = p_property_id;
+    delete from public.room_properties where property_id = p_property_id;
+    delete from public.house_properties where property_id = p_property_id;
+    delete from public.commercial_properties where property_id = p_property_id;
+    delete from public.garage_properties where property_id = p_property_id;
+
+    delete from public.property_commercial_amenities where property_id = p_property_id;
+    delete from public.property_building_amenities where property_id = p_property_id;
+    delete from public.property_house_amenities where property_id = p_property_id;
+
+    v_rooms_total := coalesce(p_rooms_total, p_rooms);
+
+    if p_type = 'APARTMENT' then
+        insert into apartment_properties (
+            property_id,
+            rooms,
+            is_walkthrough,
+            living_area,
+            kitchen_area,
+            bathroom_type_id,
+            balcony_type_id,
+            ceiling_height,
+            repair_type_id,
+            floor,
+            total_floors,
+            wall_material_id,
+            year_built
+        )
+        values (
+            p_property_id,
+            p_rooms,
+            p_is_walkthrough,
+            p_living_area,
+            p_kitchen_area,
+            (select id from bathroom_types where name = p_bathroom_type),
+            (select id from balcony_types where name = p_balcony_type),
+            p_ceiling_height,
+            (select id from apartment_repair_types where name = p_apartment_repair_type),
+            p_floor,
+            p_total_floors,
+            (select id from wall_materials where name = p_wall_material),
+            p_year_built
+        );
+
+    elsif p_type = 'ROOM' then
+        insert into room_properties (
+            property_id,
+            rooms_total,
+            rooms_for_sale,
+            sale_area,
+            kitchen_area,
+            bathroom_type_id,
+            ceiling_height,
+            repair_type_id,
+            floor,
+            total_floors,
+            wall_material_id
+        )
+        values (
+            p_property_id,
+            v_rooms_total,
+            p_rooms_for_sale,
+            p_sale_area,
+            p_kitchen_area,
+            (select id from bathroom_types where name = p_bathroom_type),
+            p_ceiling_height,
+            (select id from apartment_repair_types where name = p_apartment_repair_type),
+            p_floor,
+            p_total_floors,
+            (select id from wall_materials where name = p_wall_material)
+        );
+
+    elsif p_type = 'HOUSE' then
+        insert into house_properties (
+            property_id,
+            house_type_id,
+            rooms,
+            land_area,
+            living_area,
+            kitchen_area,
+            floors,
+            ceiling_height,
+            year_built,
+            wall_material_id,
+            roof_type_id,
+            heating_type_id,
+            water_type_id,
+            gas_type_id
+        )
+        values (
+            p_property_id,
+            (select id from house_types where name = p_house_type),
+            p_rooms,
+            p_land_area,
+            p_living_area,
+            p_kitchen_area,
+            p_floors,
+            p_ceiling_height,
+            p_year_built,
+            (select id from wall_materials where name = p_wall_material),
+            (select id from roof_types where name = p_roof_type),
+            (select id from heating_types where name = p_heating_type),
+            (select id from water_types where name = p_water_type),
+            (select id from gas_types where name = p_gas_type)
+        );
+
+    elsif p_type = 'COMMERCIAL' then
+        insert into commercial_properties (
+            property_id,
+            commercial_type_id,
+            rooms,
+            floor,
+            total_floors,
+            repair_type_id
+        )
+        values (
+            p_property_id,
+            (select id from commercial_property_types where name = p_commercial_type),
+            p_rooms,
+            p_floor,
+            p_total_floors,
+            (select id from commercial_repair_types where name = p_commercial_repair_type)
+        );
+
+    elsif p_type = 'GARAGE' then
+        insert into garage_properties (
+            property_id,
+            heating_type_id,
+            parking_type_id
+        )
+        values (
+            p_property_id,
+            (select id from heating_types where name = p_heating_type),
+            (select id from parking_types where name = p_parking_type)
+        );
+
+    else
+        raise exception 'Unsupported property type: %', p_type;
+    end if;
+
+    insert into property_commercial_amenities (property_id, amenity_id)
+    select p_property_id, id
+    from commercial_amenities
+    where name = any(p_commercial_amenities);
+
+    insert into property_building_amenities (property_id, amenity_id)
+    select p_property_id, id
+    from building_amenities
+    where name = any(p_building_amenities);
+
+    insert into property_house_amenities (property_id, amenity_id)
+    select p_property_id, id
+    from house_amenities
+    where name = any(p_house_amenities);
+end
+$fn$;
+
+do $grant$
+begin
+    execute (
+        select 'grant execute on function ' || p.oid::regprocedure::text || ' to authenticated'
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public'
+          and p.proname = 'update_full_property'
+        limit 1
+    );
+end
+$grant$;
+
+
+
+create or replace function toggle_favorite(p_user_uuid uuid, p_property_id int)
+returns void as $$
+begin
+    if exists (
+        select 1
+        from favorite_properties
+        where user_id = p_user_uuid
+          and property_id = p_property_id
+    ) then
+        delete from favorite_properties
+        where user_id = p_user_uuid
+          and property_id = p_property_id;
+    else
+        insert into favorite_properties(user_id, property_id)
+        values (p_user_uuid, p_property_id);
+    end if;
+end;
+$$ language plpgsql security definer;
+
+
+
+
+
+
+
+
+-- Исходник: sql/rpc_get_properties_with_favorite.sql
+-- Каталог объявлений + признак избранного.
+-- SECURITY DEFINER + row_security off: тело функции не режется RLS на справочниках (иначе у anon moderation_status в JSON = null).
+-- Имя статуса через скалярный подзапрос (не left join), чтобы не зависеть от видимости join-строки.
+-- Проверка после деплоя: select proname, prosecdef from pg_proc where proname = 'get_properties_with_favorite'; -- prosecdef = true
+
+create or replace function public.get_properties_with_favorite(p_user_uuid uuid)
+returns table(
+    id int,
+    owner_id uuid,
+
+    title text,
+    price numeric,
+    area numeric,
+    description text,
+
+    currency text,
+    type text,
+    deal_type text,
+    moderation_status text,
+
+    country text,
+    region text,
+    city text,
+    street text,
+    house text,
+
+    latitude numeric,
+    longitude numeric,
+
+    image_urls text[],
+    is_favorite boolean,
+
+    apartment_rooms int,
+    is_walkthrough boolean,
+    apartment_living_area numeric,
+    apartment_kitchen_area numeric,
+    apartment_floor int,
+    apartment_total_floors int,
+    apartment_ceiling_height numeric,
+    apartment_year_built int,
+    bathroom_type text,
+    balcony_type text,
+    apartment_repair_type text,
+    apartment_wall_material text,
+
+    room_total int,
+    room_for_sale int,
+    sale_area numeric,
+    room_kitchen_area numeric,
+    room_floor int,
+    room_total_floors int,
+    room_ceiling_height numeric,
+    room_bathroom_type text,
+    room_repair_type text,
+    room_wall_material text,
+
+    house_rooms int,
+    house_type text,
+    land_area numeric,
+    house_living_area numeric,
+    house_kitchen_area numeric,
+    house_floors int,
+    house_ceiling_height numeric,
+    house_year_built int,
+    house_wall_material text,
+    roof_type text,
+    house_heating_type text,
+    water_type text,
+    gas_type text,
+
+    commercial_rooms int,
+    commercial_type text,
+    commercial_floor int,
+    commercial_total_floors int,
+    commercial_repair_type text,
+
+    garage_heating_type text,
+    parking_type text,
+
+    building_amenities text[],
+    house_amenities text[],
+    commercial_amenities text[]
+)
+language sql
+security definer
+set search_path = public
+set row_security = off
+stable
+as $$
+select
+    p.id,
+    p.owner_id,
+
+    p.title,
+    p.price,
+    p.area,
+    p.description,
+
+    c.code as currency,
+    pt.name as type,
+    dt.name as deal_type,
+    (
+        select msx.name
+        from public.moderation_statuses msx
+        where msx.id = p.moderation_status_id
+        limit 1
+    ) as moderation_status,
+
+    pl.country,
+    pl.region,
+    pl.city,
+    pl.street,
+    pl.house,
+
+    pl.latitude,
+    pl.longitude,
+
+    array_agg(distinct pi.url) filter (where pi.url is not null),
+
+    exists(
+        select 1 from favorite_properties fp
+        where fp.user_id = p_user_uuid
+          and fp.property_id = p.id
+    ) as is_favorite,
+
+    ap.rooms,
+    ap.is_walkthrough,
+    ap.living_area,
+    ap.kitchen_area,
+    ap.floor,
+    ap.total_floors,
+    ap.ceiling_height,
+    ap.year_built,
+    bt.name,
+    blt.name,
+    art.name,
+    wm.name,
+
+    rp.rooms_total,
+    rp.rooms_for_sale,
+    rp.sale_area,
+    rp.kitchen_area,
+    rp.floor,
+    rp.total_floors,
+    rp.ceiling_height,
+    rbt.name,
+    rrt.name,
+    rwm.name,
+
+    hp.rooms,
+    ht.name,
+    hp.land_area,
+    hp.living_area,
+    hp.kitchen_area,
+    hp.floors,
+    hp.ceiling_height,
+    hp.year_built,
+    hwm.name,
+    rt.name,
+    htg.name,
+    wt.name,
+    gt.name,
+
+    cp.rooms,
+    cpt.name,
+    cp.floor,
+    cp.total_floors,
+    crt.name,
+
+    ght.name,
+    gp.name,
+
+    array_agg(distinct ba.name) filter (where ba.name is not null),
+    array_agg(distinct ha.name) filter (where ha.name is not null),
+    array_agg(distinct ca.name) filter (where ca.name is not null)
+
+from properties p
+left join currencies c on c.id = p.currency_id
+left join property_types pt on pt.id = p.type_id
+left join deal_types dt on dt.id = p.deal_type_id
+left join property_locations pl on pl.property_id = p.id
+left join property_images pi on pi.property_id = p.id
+
+left join apartment_properties ap on ap.property_id = p.id
+left join bathroom_types bt on bt.id = ap.bathroom_type_id
+left join balcony_types blt on blt.id = ap.balcony_type_id
+left join apartment_repair_types art on art.id = ap.repair_type_id
+left join wall_materials wm on wm.id = ap.wall_material_id
+
+left join room_properties rp on rp.property_id = p.id
+left join bathroom_types rbt on rbt.id = rp.bathroom_type_id
+left join apartment_repair_types rrt on rrt.id = rp.repair_type_id
+left join wall_materials rwm on rwm.id = rp.wall_material_id
+
+left join house_properties hp on hp.property_id = p.id
+left join house_types ht on ht.id = hp.house_type_id
+left join wall_materials hwm on hwm.id = hp.wall_material_id
+left join roof_types rt on rt.id = hp.roof_type_id
+left join heating_types htg on htg.id = hp.heating_type_id
+left join water_types wt on wt.id = hp.water_type_id
+left join gas_types gt on gt.id = hp.gas_type_id
+
+left join commercial_properties cp on cp.property_id = p.id
+left join commercial_property_types cpt on cpt.id = cp.commercial_type_id
+left join commercial_repair_types crt on crt.id = cp.repair_type_id
+
+left join garage_properties gh on gh.property_id = p.id
+left join heating_types ght on ght.id = gh.heating_type_id
+left join parking_types gp on gp.id = gh.parking_type_id
+
+left join property_building_amenities pba on pba.property_id = p.id
+left join building_amenities ba on ba.id = pba.amenity_id
+
+left join property_house_amenities pha on pha.property_id = p.id
+left join house_amenities ha on ha.id = pha.amenity_id
+
+left join property_commercial_amenities pca on pca.property_id = p.id
+left join commercial_amenities ca on ca.id = pca.amenity_id
+
+group by
+    p.id, p.owner_id,
+    ap.rooms, ap.is_walkthrough, ap.living_area, ap.kitchen_area, ap.floor, ap.total_floors, ap.ceiling_height, ap.year_built,
+    bt.name, blt.name, art.name, wm.name,
+    rp.rooms_total, rp.rooms_for_sale, rp.sale_area, rp.kitchen_area, rp.floor, rp.total_floors, rp.ceiling_height, rbt.name, rrt.name, rwm.name,
+    hp.rooms, ht.name, hp.land_area, hp.living_area, hp.kitchen_area, hp.floors, hp.ceiling_height, hp.year_built, hwm.name, rt.name, htg.name, wt.name, gt.name,
+    cp.rooms, cpt.name, cp.floor, cp.total_floors, crt.name,
+    ght.name, gp.name,
+    p.title, p.price, p.area, p.description,
+    c.code, pt.name, dt.name,
+    pl.country, pl.region, pl.city, pl.street, pl.house, pl.latitude, pl.longitude;
+$$;
+
+grant execute on function public.get_properties_with_favorite(uuid) to anon;
+grant execute on function public.get_properties_with_favorite(uuid) to authenticated;
+grant execute on function public.get_properties_with_favorite(uuid) to service_role;
+
+-- ─── Дубликат: исходник sql/supabase_new_functions.sql (дальше — отдельный файл на каждую фичу, см. .cursor/rules/supabase-sql-new-files.mdc) ───
+-- Объявления владельца (только при auth.uid() = p_user_uuid)
+create or replace function public.get_my_properties_with_favorite(p_user_uuid uuid)
+returns table(
+    id int,
+    owner_id uuid,
+    title text,
+    price numeric,
+    area numeric,
+    description text,
+    currency text,
+    type text,
+    deal_type text,
+    moderation_status text,
+    country text,
+    region text,
+    city text,
+    street text,
+    house text,
+    latitude numeric,
+    longitude numeric,
+    image_urls text[],
+    is_favorite boolean,
+    apartment_rooms int,
+    is_walkthrough boolean,
+    apartment_living_area numeric,
+    apartment_kitchen_area numeric,
+    apartment_floor int,
+    apartment_total_floors int,
+    apartment_ceiling_height numeric,
+    apartment_year_built int,
+    bathroom_type text,
+    balcony_type text,
+    apartment_repair_type text,
+    apartment_wall_material text,
+    room_total int,
+    room_for_sale int,
+    sale_area numeric,
+    room_kitchen_area numeric,
+    room_floor int,
+    room_total_floors int,
+    room_ceiling_height numeric,
+    room_bathroom_type text,
+    room_repair_type text,
+    room_wall_material text,
+    house_rooms int,
+    house_type text,
+    land_area numeric,
+    house_living_area numeric,
+    house_kitchen_area numeric,
+    house_floors int,
+    house_ceiling_height numeric,
+    house_year_built int,
+    house_wall_material text,
+    roof_type text,
+    house_heating_type text,
+    water_type text,
+    gas_type text,
+    commercial_rooms int,
+    commercial_type text,
+    commercial_floor int,
+    commercial_total_floors int,
+    commercial_repair_type text,
+    garage_heating_type text,
+    parking_type text,
+    building_amenities text[],
+    house_amenities text[],
+    commercial_amenities text[]
+)
+language sql
+security invoker
+set search_path = public
+stable
+as $$
+select
+    p.id,
+    p.owner_id,
+    p.title,
+    p.price,
+    p.area,
+    p.description,
+    c.code as currency,
+    pt.name as type,
+    dt.name as deal_type,
+    ms.name as moderation_status,
+    pl.country,
+    pl.region,
+    pl.city,
+    pl.street,
+    pl.house,
+    pl.latitude,
+    pl.longitude,
+    array_agg(distinct pi.url) filter (where pi.url is not null),
+    exists(
+        select 1 from favorite_properties fp
+        where fp.user_id = p_user_uuid
+          and fp.property_id = p.id ) as is_favorite,
+    ap.rooms,
+    ap.is_walkthrough,
+    ap.living_area,
+    ap.kitchen_area,
+    ap.floor,
+    ap.total_floors,
+    ap.ceiling_height,
+    ap.year_built,
+    bt.name,
+    blt.name,
+    art.name,
+    wm.name,
+    rp.rooms_total,
+    rp.rooms_for_sale,
+    rp.sale_area,
+    rp.kitchen_area,
+    rp.floor,
+    rp.total_floors,
+    rp.ceiling_height,
+    rbt.name,
+    rrt.name,
+    rwm.name,
+    hp.rooms,
+    ht.name,
+    hp.land_area,
+    hp.living_area,
+    hp.kitchen_area,
+    hp.floors,
+    hp.ceiling_height,
+    hp.year_built,
+    hwm.name,
+    rt.name,
+    htg.name,
+    wt.name,
+    gt.name,
+    cp.rooms,
+    cpt.name,
+    cp.floor,
+    cp.total_floors,
+    crt.name,
+    ght.name,
+    gp.name,
+    array_agg(distinct ba.name) filter (where ba.name is not null),
+    array_agg(distinct ha.name) filter (where ha.name is not null),
+    array_agg(distinct ca.name) filter (where ca.name is not null)
+from properties p
+left join currencies c on c.id = p.currency_id
+left join property_types pt on pt.id = p.type_id
+left join deal_types dt on dt.id = p.deal_type_id
+left join moderation_statuses ms on ms.id = p.moderation_status_id
+left join property_locations pl on pl.property_id = p.id
+left join property_images pi on pi.property_id = p.id
+left join apartment_properties ap on ap.property_id = p.id
+left join bathroom_types bt on bt.id = ap.bathroom_type_id
+left join balcony_types blt on blt.id = ap.balcony_type_id
+left join apartment_repair_types art on art.id = ap.repair_type_id
+left join wall_materials wm on wm.id = ap.wall_material_id
+left join room_properties rp on rp.property_id = p.id
+left join bathroom_types rbt on rbt.id = rp.bathroom_type_id
+left join apartment_repair_types rrt on rrt.id = rp.repair_type_id
+left join wall_materials rwm on rwm.id = rp.wall_material_id
+left join house_properties hp on hp.property_id = p.id
+left join house_types ht on ht.id = hp.house_type_id
+left join wall_materials hwm on hwm.id = hp.wall_material_id
+left join roof_types rt on rt.id = hp.roof_type_id
+left join heating_types htg on htg.id = hp.heating_type_id
+left join water_types wt on wt.id = hp.water_type_id
+left join gas_types gt on gt.id = hp.gas_type_id
+left join commercial_properties cp on cp.property_id = p.id
+left join commercial_property_types cpt on cpt.id = cp.commercial_type_id
+left join commercial_repair_types crt on crt.id = cp.repair_type_id
+left join garage_properties gh on gh.property_id = p.id
+left join heating_types ght on ght.id = gh.heating_type_id
+left join parking_types gp on gp.id = gh.parking_type_id
+left join property_building_amenities pba on pba.property_id = p.id
+left join building_amenities ba on ba.id = pba.amenity_id
+left join property_house_amenities pha on pha.property_id = p.id
+left join house_amenities ha on ha.id = pha.amenity_id
+left join property_commercial_amenities pca on pca.property_id = p.id
+left join commercial_amenities ca on ca.id = pca.amenity_id
+where p.owner_id = p_user_uuid
+  and auth.uid() = p_user_uuid
+group by
+    p.id, p.owner_id,
+    ap.rooms, ap.is_walkthrough, ap.living_area, ap.kitchen_area, ap.floor, ap.total_floors, ap.ceiling_height, ap.year_built,
+    bt.name, blt.name, art.name, wm.name,
+    rp.rooms_total, rp.rooms_for_sale, rp.sale_area, rp.kitchen_area, rp.floor, rp.total_floors, rp.ceiling_height, rbt.name, rrt.name, rwm.name,
+    hp.rooms, ht.name, hp.land_area, hp.living_area, hp.kitchen_area, hp.floors, hp.ceiling_height, hp.year_built, hwm.name, rt.name, htg.name, wt.name, gt.name,
+    cp.rooms, cpt.name, cp.floor, cp.total_floors, crt.name,
+    ght.name, gp.name,
+    p.title, p.price, p.area, p.description,
+    c.code, pt.name, dt.name, ms.name,
+    pl.country, pl.region, pl.city, pl.street, pl.house, pl.latitude, pl.longitude;
+$$;
+
+grant execute on function public.get_my_properties_with_favorite(uuid) to authenticated;
+
+
+CREATE OR REPLACE FUNCTION public.check_email_exists(p_email TEXT)
+RETURNS TABLE(email_exists BOOLEAN)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+BEGIN
+RETURN QUERY
+SELECT EXISTS (
+SELECT 1
+FROM public.users
+WHERE LOWER(email) = LOWER(p_email)
+);
+END;
+$$;
+
+-- =========================
+-- ДЕМО: по 2 объекта недвижимости на каждого из 5 пользователей (uuid ниже).
+-- Все адреса и координаты — в городе Могилёв; по одному фото на объект (3 URL по кругу в разном порядке).
+-- Выполнять после заполнения справочников и наличия пользователей в public.users.
+-- При повторном запуске даст дубликаты объявлений — используйте только на чистой БД или вынесите в отдельную миграцию.
+-- =========================
+
+do $$
+declare
+  pid int;
+  v_ok int;
+  -- три картинки из Storage; порядок для 10 объектов задан явно (не простое 1-2-3-1-2-3…)
+  img1 text := 'https://igpxiyulvaqgivpgfmnf.supabase.co/storage/v1/object/public/property-images/property_97919202-74d4-486e-a7f1-2f48bc3e3b6a.jpg';
+  img2 text := 'https://igpxiyulvaqgivpgfmnf.supabase.co/storage/v1/object/public/property-images/property_7227c155-3771-4458-9314-7f8f2cad72ca.jpg';
+  img3 text := 'https://igpxiyulvaqgivpgfmnf.supabase.co/storage/v1/object/public/property-images/property_6f4b5235-2b36-4dd1-b535-a47a5282fbb9.jpg';
+begin
+  select id into v_ok from public.moderation_statuses where name = 'Одобрено' limit 1;
+
+  -- 5d3ef275-f19c-4ad6-8e27-ad4a47c8eecd — Админ (test@gmail.com)
+  pid := public.create_full_property(
+    'Квартира 2к, ул. Космонавтов, 21',
+    67000,
+    'BYN',
+    'APARTMENT',
+    'BUY',
+    '5d3ef275-f19c-4ad6-8e27-ad4a47c8eecd'::uuid,
+    'Беларусь',
+    'Могилёв',
+    53.907467,
+    30.307957,
+    p_rooms := 2,
+    p_floor := 4,
+    p_total_floors := 9,
+    p_bathroom_type := 'SEPARATE',
+    p_balcony_type := 'BALCONY',
+    p_apartment_repair_type := 'COSMETIC',
+    p_wall_material := 'BRICK'
+  );
+  update public.properties set moderation_status_id = v_ok where id = pid;
+  update public.property_locations
+  set region = 'Могилёвская область', city = 'Могилёв', street = 'ул. Космонавтов', house = '21'
+  where property_id = pid;
+  insert into public.property_images (property_id, url) values (pid, img2);
+
+  pid := public.create_full_property(
+    'Торговое помещение, ул. Ленина, 12',
+    185000,
+    'BYN',
+    'COMMERCIAL',
+    'RENT',
+    '5d3ef275-f19c-4ad6-8e27-ad4a47c8eecd'::uuid,
+    'Беларусь',
+    'Могилёв',
+    53.897500,
+    30.336700,
+    p_rooms := 1,
+    p_floor := 1,
+    p_total_floors := 4,
+    p_commercial_type := 'SHOP',
+    p_commercial_repair_type := 'OFFICE_FINISH'
+  );
+  update public.properties set moderation_status_id = v_ok where id = pid;
+  update public.property_locations
+  set region = 'Могилёвская область', city = 'Могилёв', street = 'ул. Ленина', house = '12'
+  where property_id = pid;
+  insert into public.property_images (property_id, url) values (pid, img3);
+
+  -- 89195bcc-98c1-40ea-a7aa-da5774ebcd07 — Максим
+  pid := public.create_full_property(
+    'Квартира 1к, ул. Ленинская, 35',
+    52000,
+    'BYN',
+    'APARTMENT',
+    'BUY',
+    '89195bcc-98c1-40ea-a7aa-da5774ebcd07'::uuid,
+    'Беларусь',
+    'Могилёв',
+    53.899147,
+    30.338162,
+    p_rooms := 1,
+    p_floor := 2,
+    p_total_floors := 5,
+    p_bathroom_type := 'COMBINED',
+    p_balcony_type := 'LOGGIA',
+    p_apartment_repair_type := 'EURO',
+    p_wall_material := 'PANEL'
+  );
+  update public.properties set moderation_status_id = v_ok where id = pid;
+  update public.property_locations
+  set region = 'Могилёвская область', city = 'Могилёв', street = 'ул. Ленинская', house = '35'
+  where property_id = pid;
+  insert into public.property_images (property_id, url) values (pid, img1);
+
+  pid := public.create_full_property(
+    'Частный дом, ул. Чапаева',
+    95000,
+    'BYN',
+    'HOUSE',
+    'BUY',
+    '89195bcc-98c1-40ea-a7aa-da5774ebcd07'::uuid,
+    'Беларусь',
+    'Могилёв',
+    53.916000,
+    30.324000,
+    p_rooms := 4,
+    p_house_type := 'DACHA',
+    p_land_area := 12,
+    p_living_area := 72,
+    p_kitchen_area := 10,
+    p_floors := 1,
+    p_floor := null,
+    p_total_floors := null,
+    p_year_built := 2005,
+    p_bathroom_type := null,
+    p_wall_material := 'BRICK',
+    p_roof_type := 'DOUBLE_SLOPE',
+    p_heating_type := 'GAS',
+    p_water_type := 'WELL',
+    p_gas_type := 'IN_HOUSE'
+  );
+  update public.properties set moderation_status_id = v_ok where id = pid;
+  update public.property_locations
+  set region = 'Могилёвская область', city = 'Могилёв', street = 'ул. Чапаева', house = '7'
+  where property_id = pid;
+  insert into public.property_images (property_id, url) values (pid, img3);
+
+  -- 98c14a0c-1e63-4f92-822b-41574195c6b9 — Олег
+  pid := public.create_full_property(
+    'Квартира 3к, пр-т Мира',
+    88000,
+    'BYN',
+    'APARTMENT',
+    'BUY',
+    '98c14a0c-1e63-4f92-822b-41574195c6b9'::uuid,
+    'Беларусь',
+    'Могилёв',
+    53.909785,
+    30.331815,
+    p_rooms := 3,
+    p_floor := 5,
+    p_total_floors := 9,
+    p_bathroom_type := 'SEPARATE',
+    p_balcony_type := 'BALCONY',
+    p_apartment_repair_type := 'DESIGNER',
+    p_wall_material := 'MONOLITH'
+  );
+  update public.properties set moderation_status_id = v_ok where id = pid;
+  update public.property_locations
+  set region = 'Могилёвская область', city = 'Могилёв', street = 'пр-т Мира', house = '43'
+  where property_id = pid;
+  insert into public.property_images (property_id, url) values (pid, img1);
+
+  pid := public.create_full_property(
+    'Дом, ул. Загородная',
+    72000,
+    'BYN',
+    'HOUSE',
+    'BUY',
+    '98c14a0c-1e63-4f92-822b-41574195c6b9'::uuid,
+    'Беларусь',
+    'Могилёв',
+    53.904200,
+    30.348200,
+    p_rooms := 5,
+    p_house_type := 'HOUSE',
+    p_land_area := 10,
+    p_living_area := 95,
+    p_kitchen_area := 12,
+    p_floors := 2,
+    p_year_built := 1998,
+    p_wall_material := 'BRICK',
+    p_roof_type := 'DOUBLE_SLOPE',
+    p_heating_type := 'GAS',
+    p_water_type := 'CENTRAL',
+    p_gas_type := 'IN_HOUSE'
+  );
+  update public.properties set moderation_status_id = v_ok where id = pid;
+  update public.property_locations
+  set region = 'Могилёвская область', city = 'Могилёв', street = 'ул. Загородная', house = '15'
+  where property_id = pid;
+  insert into public.property_images (property_id, url) values (pid, img2);
+
+  -- 9e815eb6-95c9-4f1a-8345-d2c452242e73 — Админ
+  pid := public.create_full_property(
+    'Частный дом, ул. Воронянского',
+    110000,
+    'BYN',
+    'HOUSE',
+    'BUY',
+    '9e815eb6-95c9-4f1a-8345-d2c452242e73'::uuid,
+    'Беларусь',
+    'Могилёв',
+    53.911200,
+    30.329200,
+    p_rooms := 2,
+    p_house_type := 'COTTAGE',
+    p_land_area := 15,
+    p_living_area := 88,
+    p_floors := 1,
+    p_year_built := 2015,
+    p_wall_material := 'BRICK',
+    p_roof_type := 'DOUBLE_SLOPE',
+    p_heating_type := 'GAS',
+    p_water_type := 'CENTRAL',
+    p_gas_type := 'IN_HOUSE'
+  );
+  update public.properties set moderation_status_id = v_ok where id = pid;
+  update public.property_locations
+  set region = 'Могилёвская область', city = 'Могилёв', street = 'ул. Воронянского', house = '20'
+  where property_id = pid;
+  insert into public.property_images (property_id, url) values (pid, img3);
+
+  pid := public.create_full_property(
+    'Офис, ул. Первомайская',
+    950,
+    'BYN',
+    'COMMERCIAL',
+    'RENT',
+    '9e815eb6-95c9-4f1a-8345-d2c452242e73'::uuid,
+    'Беларусь',
+    'Могилёв',
+    53.901200,
+    30.355200,
+    p_rooms := 2,
+    p_floor := 4,
+    p_total_floors := 7,
+    p_commercial_type := 'OFFICE',
+    p_commercial_repair_type := 'OFFICE_FINISH'
+  );
+  update public.properties set moderation_status_id = v_ok where id = pid;
+  update public.property_locations
+  set region = 'Могилёвская область', city = 'Могилёв', street = 'ул. Первомайская', house = '62'
+  where property_id = pid;
+  insert into public.property_images (property_id, url) values (pid, img1);
+
+  -- f8447c49-338a-4811-84ab-dba28fa6cac8 — Vlad
+  pid := public.create_full_property(
+    'Квартира 2к, пр-т Мира',
+    61000,
+    'BYN',
+    'APARTMENT',
+    'BUY',
+    'f8447c49-338a-4811-84ab-dba28fa6cac8'::uuid,
+    'Беларусь',
+    'Могилёв',
+    53.913773,
+    30.367335,
+    p_rooms := 2,
+    p_floor := 7,
+    p_total_floors := 12,
+    p_bathroom_type := 'SEPARATE',
+    p_balcony_type := 'TWO_PLUS',
+    p_apartment_repair_type := 'COSMETIC',
+    p_wall_material := 'PANEL'
+  );
+  update public.properties set moderation_status_id = v_ok where id = pid;
+  update public.property_locations
+  set region = 'Могилёвская область', city = 'Могилёв', street = 'пр-т Мира', house = '98'
+  where property_id = pid;
+  insert into public.property_images (property_id, url) values (pid, img2);
+
+  pid := public.create_full_property(
+    'Дом, ул. Якубовского',
+    35000,
+    'BYN',
+    'HOUSE',
+    'BUY',
+    'f8447c49-338a-4811-84ab-dba28fa6cac8'::uuid,
+    'Беларусь',
+    'Могилёв',
+    53.905600,
+    30.354000,
+    p_rooms := 3,
+    p_house_type := 'DACHA',
+    p_land_area := 6,
+    p_living_area := 48,
+    p_floors := 1,
+    p_year_built := 2010,
+    p_wall_material := 'PANEL',
+    p_roof_type := 'SINGLE_SLOPE',
+    p_heating_type := 'STOVE',
+    p_water_type := 'WELL',
+    p_gas_type := 'NONE'
+  );
+  update public.properties set moderation_status_id = v_ok where id = pid;
+  update public.property_locations
+  set region = 'Могилёвская область', city = 'Могилёв', street = 'ул. Якубовского', house = '31'
+  where property_id = pid;
+  insert into public.property_images (property_id, url) values (pid, img3);
+
+end $$;
+
+-- Политики RLS (каталог для гостей, админы users и др.): политики.txt; каталог — sql/rls_properties_select_approved_for_catalog.sql
+
+-- =============================================================================
+-- Дубли для деплоя (DROP перегрузок, пересоздание заявок): sql/rpc_create_full_property.sql, sql/property_applications.sql
+-- Колонка app_rating у users: sql/users_app_rating.sql
+-- Модерация объявлений (admin_id, admin_comment): sql/alter_properties_admin_moderation.sql
+-- Обновление объявления владельцем: sql/rpc_update_full_property.sql
+-- Политики (JSON + исполняемый SQL): политики.txt
+-- =============================================================================

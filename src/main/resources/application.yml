@@ -1,0 +1,26 @@
+# Данные через Supabase REST (anon key), без прямого JDBC к Postgres.
+spring:
+  application:
+    name: property-management-web
+  thymeleaf:
+    cache: false
+
+server:
+  port: 8081
+
+app:
+  supabase:
+    url: ${APP_SUPABASE_URL:https://igpxiyulvaqgivpgfmnf.supabase.co}
+    publishable-api-key: ${APP_SUPABASE_PUBLISHABLE_KEY:sb_publishable_27WAdWKydkds6dekAJO_GQ_GIBjKXQW}
+    anon-key: ${APP_SUPABASE_ANON_KEY:eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlncHhpeXVsdmFxZ2l2cGdmbW5mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2NzcwOTksImV4cCI6MjA5MDI1MzA5OX0.UG_IoQPQUapWQgYQ8QSKtguqmHF4XiV6Jw3sEiJWU6Y}
+    # Service role: чтение public.users после Auth + PATCH заявок/объектов. APP_SUPABASE_SERVICE_ROLE_KEY.
+    # Старый флаг APP_SUPABASE_SERVICE_ROLE_ENABLED больше не обязателен — бин создаётся, если ключ непустой.
+    service-role-key: ${APP_SUPABASE_SERVICE_ROLE_KEY:}
+  yandex:
+    maps-api-key: ${APP_YANDEX_MAPS_API_KEY:e8dadba5-8abb-4655-b3a1-eb10a5085a55}
+
+logging:
+  level:
+    org.example.propertymanagement: INFO
+    org.example.propertymanagement.infrastructure.auth: INFO
+    org.example.propertymanagement.repository.SupabasePublicUserRepository: INFO

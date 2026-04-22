@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Все заявки — админ</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<header th:replace="~{fragments/nav :: navbar}"></header>
+
+<main class="container">
+    <div class="page-head">
+        <h1>Все заявки</h1>
+        <p class="muted">Полный список заявок на объекты (режим администратора).</p>
+    </div>
+
+    <form class="filter-dates card" method="get" th:action="@{/admin/applications}">
+        <input type="hidden" name="statusId" th:value="${selectedStatusId}" th:if="${selectedStatusId != null}"/>
+        <div class="filter-dates__row">
+            <label>Период: с
+                <input type="date" name="dateFrom" th:value="${dateFrom}"/>
+            </label>
+            <label>по
+                <input type="date" name="dateTo" th:value="${dateTo}"/>
+            </label>
+            <label>Почта содержит
+                <input type="search" name="email" th:value="${emailFilter}" placeholder="почта, имя, телефон, менеджер" autocomplete="off"/>
+            </label>
+            <button type="submit" class="btn-apply">Применить</button>
+            <a class="muted small" th:if="${dateFrom != null or dateTo != null or (emailFilter != null and !emailFilter.isEmpty())}"
+               th:href="@{/admin/applications}">Сбросить фильтры</a>
+        </div>
+    </form>
+
+    <nav class="filter-bar" aria-label="Фильтр по статусу">
+        <a class="filter-chip"
+           th:classappend="${selectedStatusId == null} ? ' filter-chip--active'"
+           th:href="@{/admin/applications(dateFrom=${dateFrom},dateTo=${dateTo},email=${emailFilter})}">Все</a>
+        <a class="filter-chip"
+           th:each="st : ${statuses}"
+           th:classappend="${selectedStatusId != null and selectedStatusId == st.id} ? ' filter-chip--active'"
+           th:href="@{/admin/applications(statusId=${st.id},dateFrom=${dateFrom},dateTo=${dateTo},email=${emailFilter})}"
+           th:text="${st.name}">Статус</a>
+    </nav>
+
+    <div class="card empty-hint" th:if="${applications.isEmpty()}">
+        <p class="muted">Нет заявок по выбранным условиям.</p>
+    </div>
+
+    <div class="grid-cards" th:if="${!applications.isEmpty()}">
+        <div class="app-card-wrap" th:each="a : ${applications}">
+            <a class="app-card"
+               th:href="@{/manager/applications/{id}(id=${a.applicationId})}">
+                <div class="app-card__top">
+                    <span class="badge" th:text="${a.statusName}">Новые</span>
+                    <time class="muted"
+                          th:if="${a.createdAt != null}"
+                          th:text="${#temporals.format(a.createdAt, 'dd.MM.yyyy HH:mm')}">01.01.2026</time>
+                    <span class="muted" th:if="${a.createdAt == null}">—</span>
+                </div>
+                <h2 class="app-card__title" th:text="${a.propertyTitle}">Заголовок</h2>
+                <p class="muted app-card__loc" th:if="${a.locationShort != null and !a.locationShort.isEmpty()}"
+                   th:text="${a.locationShort}">Город</p>
+                <div class="app-card__people">
+                    <div>
+                        <span class="label">Покупатель</span>
+                        <span th:text="${a.applicantName != null and !a.applicantName.isEmpty() ? a.applicantName : '—'}">Имя</span>
+                        <span class="muted small" th:text="${a.applicantEmail != null and !a.applicantEmail.isEmpty() ? a.applicantEmail : '—'}">email</span>
+                        <span class="muted small" th:text="${a.applicantPhone != null and !a.applicantPhone.isEmpty() ? a.applicantPhone : '—'}">тел.</span>
+                    </div>
+                    <div>
+                        <span class="label">Владелец объекта</span>
+                        <span th:text="${a.ownerName != null and !a.ownerName.isEmpty() ? a.ownerName : '—'}">Имя</span>
+                        <span class="muted small" th:text="${a.ownerEmail != null and !a.ownerEmail.isEmpty() ? a.ownerEmail : '—'}">email</span>
+                        <span class="muted small" th:text="${a.ownerPhone != null and !a.ownerPhone.isEmpty() ? a.ownerPhone : '—'}">тел.</span>
+                    </div>
+                    <div th:if="${a.assignedManagerEmail != null && !a.assignedManagerEmail.isEmpty()}">
+                        <span class="label">Менеджер</span>
+                        <span class="muted small" th:text="${a.assignedManagerEmail}">manager@</span>
+                    </div>
+                </div>
+            </a>
+            <form th:if="${a.canTakeInWork}" class="app-card__take" method="post"
+                  th:action="@{/manager/applications/{id}/take(id=${a.applicationId})}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <button type="submit" class="btn-take">Взять в работу</button>
+            </form>
+            <div class="app-card__finish-scope" data-finish-scope th:if="${a.canCompleteOrCancel}">
+                <p class="muted small app-card__finish-hint">Завершение или отмена: нажмите кнопку, при необходимости укажите заметку.</p>
+                <div class="detail-finish-trigger-row">
+                    <button type="button" class="btn-apply btn-apply--small js-toggle-finish"
+                            th:attr="data-target-id=|list-fin-${a.applicationId}-c|">Завершить</button>
+                    <button type="button" class="btn-cancel--small js-toggle-finish"
+                            th:attr="data-target-id=|list-fin-${a.applicationId}-x|">Отменить</button>
+                </div>
+                <div th:id="|list-fin-${a.applicationId}-c|" class="detail-finish-panel app-card__finish-panel" hidden>
+                    <form class="detail-finish-form" method="post"
+                          th:action="@{/manager/applications/{id}/complete(id=${a.applicationId})}">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                        <label class="detail-finish-form__label">
+                            <span class="label">Заметка (необязательно)</span>
+                            <textarea class="detail-finish-form__note" name="managerNote" rows="2" maxlength="2000"
+                                      placeholder="Итог сделки…"></textarea>
+                        </label>
+                        <button type="submit" class="btn-apply btn-apply--small">Подтвердить завершение</button>
+                    </form>
+                </div>
+                <div th:id="|list-fin-${a.applicationId}-x|" class="detail-finish-panel app-card__finish-panel" hidden>
+                    <form class="detail-finish-form" method="post"
+                          th:action="@{/manager/applications/{id}/cancel(id=${a.applicationId})}">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                        <label class="detail-finish-form__label">
+                            <span class="label">Заметка (необязательно)</span>
+                            <textarea class="detail-finish-form__note" name="managerNote" rows="2" maxlength="2000"
+                                      placeholder="Причина отмены…"></textarea>
+                        </label>
+                        <button type="submit" class="btn-cancel--small">Подтвердить отмену</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<script type="text/javascript" th:src="@{/js/manager-finish-forms.js}" defer></script>
+</body>
+</html>

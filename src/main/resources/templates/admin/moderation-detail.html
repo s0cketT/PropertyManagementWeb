@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${property.title}">Модерация объекта</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body class="moderation-detail-page">
+<header th:replace="~{fragments/nav :: navbar}"></header>
+
+<main class="container moderation-detail-main">
+    <p class="back-row">
+        <a class="link-back" th:href="@{/admin/moderation}">← К модерации</a>
+    </p>
+
+    <p class="flash flash--ok" th:if="${successMessage}" th:text="${successMessage}"></p>
+    <p class="flash flash--err" th:if="${errorMessage}" th:text="${errorMessage}"></p>
+
+    <div class="page-head">
+        <h1 th:text="${property.title}">Заголовок</h1>
+        <p class="muted"
+           th:if="${property.propertyTypeName != null or property.dealTypeName != null}">
+            <span th:if="${property.propertyTypeName != null}"
+                  th:text="${@ui.propertyType(property.propertyTypeName)}">—</span>
+            <span th:if="${property.propertyTypeName != null and property.dealTypeName != null}"> · </span>
+            <span th:if="${property.dealTypeName != null}"
+                  th:text="${@ui.dealType(property.dealTypeName)}">—</span>
+        </p>
+        <p class="muted small">ID объекта: <span th:text="${propertyId}">0</span></p>
+    </div>
+
+    <div th:replace="~{fragments/property-snapshot :: snapshot(property=${property}, yandexMapsApiKey=${yandexMapsApiKey})}"></div>
+
+    <section class="card moderation-missing-card" th:if="${missingFieldLabels != null and !missingFieldLabels.isEmpty()}">
+        <h2 class="card__title">Не заполнено или нет данных</h2>
+        <p class="muted small section-lead">Ниже перечислены важные поля без значений — при необходимости отклоните объявление.</p>
+        <ul class="moderation-missing-list">
+            <li th:each="label : ${missingFieldLabels}" th:text="${label}">—</li>
+        </ul>
+    </section>
+
+    <div class="moderation-actions" th:if="${canModerate}">
+        <form method="post" th:action="@{/admin/moderation/{id}/approve(id=${propertyId})}" class="moderation-actions__form">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <button type="submit" class="btn-moderation btn-moderation--approve">Одобрить</button>
+        </form>
+        <div class="moderation-reject-wrap">
+            <details class="moderation-reject-details">
+                <summary class="btn-moderation btn-moderation--reject moderation-reject-summary">Отклонить</summary>
+                <form method="post" th:action="@{/admin/moderation/{id}/reject(id=${propertyId})}" class="moderation-reject-form">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <input type="hidden" name="returnTo" value="detail"/>
+                    <label class="moderation-reject-label">
+                        <span class="moderation-reject-label-text">Комментарий к отклонению</span>
+                        <textarea name="adminComment" class="moderation-reject-textarea" rows="4"
+                                  placeholder="Кратко укажите причину (необязательно)"></textarea>
+                    </label>
+                    <button type="submit" class="btn-moderation btn-moderation--reject moderation-reject-submit">Подтвердить отклонение</button>
+                </form>
+            </details>
+        </div>
+    </div>
+    <p class="muted small moderation-readonly" th:if="${!canModerate}">Объект не в статусе «На модерации» — решение уже принято или изменено.</p>
+</main>
+
+<div id="photo-lightbox"
+     class="photo-lightbox"
+     hidden
+     role="dialog"
+     aria-modal="true"
+     aria-label="Просмотр фотографий"
+     th:if="${property.imageUrls != null and !#arrays.isEmpty(property.imageUrls)}">
+    <button type="button" class="photo-lightbox__close" aria-label="Закрыть">&times;</button>
+    <button type="button" class="photo-lightbox__nav photo-lightbox__nav--prev" aria-label="Предыдущее фото">‹</button>
+    <button type="button" class="photo-lightbox__nav photo-lightbox__nav--next" aria-label="Следующее фото">›</button>
+    <div class="photo-lightbox__stage">
+        <img class="photo-lightbox__img" src="" alt="Фото объекта"/>
+        <p class="photo-lightbox__counter" aria-live="polite"></p>
+    </div>
+</div>
+
+<script th:if="${property.imageUrls != null and !#arrays.isEmpty(property.imageUrls)}"
+        type="text/javascript" th:inline="none">
+    (function () {
+        var lb = document.getElementById('photo-lightbox');
+        var grid = document.getElementById('property-photo-grid');
+        if (!lb || !grid) return;
+        var imgs = grid.querySelectorAll('.image-grid__cell img');
+        var urls = Array.prototype.map.call(imgs, function (img) { return img.getAttribute('src'); });
+        var idx = 0;
+        var imgEl = lb.querySelector('.photo-lightbox__img');
+        var counter = lb.querySelector('.photo-lightbox__counter');
+        var body = document.body;
+
+        function render() {
+            if (!urls.length) return;
+            idx = (idx + urls.length) % urls.length;
+            imgEl.src = urls[idx];
+            counter.textContent = (idx + 1) + ' / ' + urls.length;
+        }
+
+        function open(at) {
+            idx = typeof at === 'number' ? at : 0;
+            render();
+            lb.hidden = false;
+            body.classList.add('photo-lightbox-open');
+        }
+
+        function close() {
+            lb.hidden = true;
+            body.classList.remove('photo-lightbox-open');
+            imgEl.removeAttribute('src');
+        }
+
+        function next() { idx++; render(); }
+        function prev() { idx--; render(); }
+
+        grid.addEventListener('click', function (e) {
+            var btn = e.target.closest('.image-grid__cell');
+            if (!btn) return;
+            var i = parseInt(btn.getAttribute('data-index'), 10);
+            if (!isNaN(i)) open(i);
+        });
+
+        lb.addEventListener('click', function (e) {
+            if (e.target === lb) close();
+        });
+        lb.querySelector('.photo-lightbox__close').addEventListener('click', function (e) {
+            e.stopPropagation();
+            close();
+        });
+        lb.querySelector('.photo-lightbox__nav--prev').addEventListener('click', function (e) { e.stopPropagation(); prev(); });
+        lb.querySelector('.photo-lightbox__nav--next').addEventListener('click', function (e) { e.stopPropagation(); next(); });
+
+        imgEl.addEventListener('click', function (e) { e.stopPropagation(); });
+
+        document.addEventListener('keydown', function (e) {
+            if (lb.hidden) return;
+            if (e.key === 'Escape') {
+                close();
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                next();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prev();
+            }
+        });
+
+        var touchStartX = null;
+        lb.addEventListener('touchstart', function (e) {
+            if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+        }, { passive: true });
+        lb.addEventListener('touchend', function (e) {
+            if (touchStartX == null || !e.changedTouches.length) return;
+            var dx = e.changedTouches[0].clientX - touchStartX;
+            touchStartX = null;
+            if (Math.abs(dx) < 50) return;
+            if (dx < 0) next(); else prev();
+        }, { passive: true });
+    })();
+</script>
+</body>
+</html>

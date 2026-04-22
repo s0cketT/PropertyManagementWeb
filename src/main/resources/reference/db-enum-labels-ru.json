@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "description": "Фиксированные подписи на русском для кодов из справочников БД. Данные не меняются — единый источник для UI (подключение к Java позже).",
+  "tables": {
+    "apartment_repair_types": {
+      "COSMETIC": "Косметический",
+      "EURO": "Евроремонт",
+      "DESIGNER": "Дизайнерский",
+      "ROUGH_FINISH": "Чистовая отделка",
+      "NEEDS_REPAIR": "Требуется ремонт",
+      "EMERGENCY": "Аварийное состояние"
+    },
+    "balcony_types": {
+      "NONE": "Нет",
+      "BALCONY": "Балкон",
+      "LOGGIA": "Лоджия",
+      "TWO_PLUS": "Два и более"
+    },
+    "bathroom_types": {
+      "SEPARATE": "Раздельный",
+      "COMBINED": "Совмещённый",
+      "TWO": "Два",
+      "THREE_PLUS": "Три и более"
+    },
+    "building_amenities": {
+      "ELEVATOR": "Лифт",
+      "TRASH_CHUTE": "Мусоропровод",
+      "GATED_AREA": "Закрытая территория",
+      "INTERCOM": "Домофон",
+      "BASEMENT": "Подвал / цоколь"
+    },
+    "commercial_amenities": {
+      "FINISHING": "Отделка",
+      "PRIVATE_BATHROOM": "Санузел",
+      "HOT_WATER": "Горячая вода",
+      "COLD_WATER": "Холодная вода",
+      "HEATING": "Отопление",
+      "SEPARATE_ENTRANCE": "Отдельный вход"
+    },
+    "commercial_property_types": {
+      "OFFICE": "Офис",
+      "SHOP": "Торговое помещение",
+      "INDUSTRIAL": "Производство",
+      "WAREHOUSE": "Склад",
+      "OTHER": "Другое"
+    },
+    "commercial_repair_types": {
+      "OFFICE_FINISH": "Офисная отделка",
+      "REQUIRES_CAPITAL_REPAIR": "Требуется капитальный ремонт",
+      "REQUIRES_COSMETIC_REPAIR": "Требуется косметический ремонт"
+    },
+    "currencies": {
+      "USD": "USD — доллар США",
+      "EUR": "EUR — евро",
+      "BYN": "BYN — белорусский рубль"
+    },
+    "deal_types": {
+      "BUY": "Покупка",
+      "RENT": "Аренда"
+    },
+    "gas_types": {
+      "IN_HOUSE": "В доме",
+      "NEARBY": "Рядом",
+      "NONE": "Нет"
+    },
+    "heating_types": {
+      "GAS": "Газовое",
+      "CENTRAL": "Центральное",
+      "ELECTRIC": "Электрическое",
+      "STOVE": "Печное",
+      "NONE": "Нет"
+    },
+    "house_amenities": {
+      "FIREPLACE": "Камин",
+      "FURNITURE": "Мебель",
+      "JACUZZI": "Джакузи",
+      "PARKING": "Парковка",
+      "GARAGE": "Гараж",
+      "SECURITY": "Охрана"
+    },
+    "house_types": {
+      "HOUSE": "Дом",
+      "COTTAGE": "Коттедж",
+      "DACHA": "Дача",
+      "OTHER": "Другое"
+    },
+    "moderation_statuses": {
+      "На модерации": "На модерации",
+      "В работе": "В работе",
+      "Выполнена": "Выполнена",
+      "Отклонено": "Отклонено",
+      "Одобрено": "Одобрено"
+    },
+    "parking_types": {
+      "ROOF": "Надземная / на крыше",
+      "UNDERGROUND": "Подземная",
+      "GROUND": "Наземная",
+      "OPEN": "Открытая"
+    },
+    "property_types": {
+      "COMMERCIAL": "Коммерция",
+      "APARTMENT": "Квартира",
+      "ROOM": "Комната",
+      "HOUSE": "Дом",
+      "GARAGE": "Гараж"
+    },
+    "roles": {
+      "Администратор": "Администратор",
+      "Пользователь": "Пользователь",
+      "Менеджер": "Менеджер"
+    },
+    "roof_types": {
+      "FLAT": "Плоская",
+      "SINGLE_SLOPE": "Односкатная",
+      "DOUBLE_SLOPE": "Двускатная",
+      "OTHER": "Другое"
+    },
+    "seller_types": {
+      "OWNER": "Владелец",
+      "AGENT": "Агент"
+    },
+    "wall_materials": {
+      "PANEL": "Панель",
+      "MONOLITH": "Монолит",
+      "BRICK": "Кирпич"
+    },
+    "water_types": {
+      "WELL": "Скважина",
+      "WELL_SHAFT": "Колодец",
+      "CENTRAL": "Центральное водоснабжение",
+      "NONE": "Нет"
+    }
+  }
+}

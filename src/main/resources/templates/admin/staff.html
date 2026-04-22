@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Сотрудники</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<header th:replace="~{fragments/nav :: navbar}"></header>
+
+<main class="container">
+    <div class="page-head">
+        <h1>Сотрудники</h1>
+        <p class="muted">Назначение менеджеров и администраторов по e-mail зарегистрированного пользователя.</p>
+    </div>
+
+    <p class="flash flash--ok" th:if="${successMessage}" th:text="${successMessage}"></p>
+    <p class="flash flash--err" th:if="${errorMessage}" th:text="${errorMessage}"></p>
+
+    <div class="card empty-hint" th:if="${!staffAvailable}">
+        <p class="muted">Управление ролями недоступно: нужен JWT сессии Supabase (выйдите и войдите снова) или при
+            отсутствии JWT — ключ <code>APP_SUPABASE_SERVICE_ROLE_KEY</code>. Для работы через обычный вход выполните
+            в Supabase SQL Editor скрипт <code>sql/supabase_admin_rls_staff.sql</code> (политики для администратора).</p>
+    </div>
+
+    <section class="card staff-add" th:if="${staffAvailable}">
+        <h2 class="staff-add__title">Добавить сотрудника</h2>
+        <form class="staff-add__form" method="post" th:action="@{/admin/staff/add}">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <label class="staff-add__field">
+                <span class="label">E-mail</span>
+                <input class="staff-add__control" type="email" name="email" required autocomplete="off" placeholder="user@example.com"/>
+            </label>
+            <label class="staff-add__field">
+                <span class="label">Роль</span>
+                <select class="staff-add__control" name="role" required>
+                    <option value="user">Пользователь</option>
+                    <option value="manager">Менеджер</option>
+                    <option value="admin">Администратор</option>
+                </select>
+            </label>
+            <div class="staff-add__field staff-add__field--submit">
+                <span class="label staff-add__label-spacer" aria-hidden="true">&nbsp;</span>
+                <button type="submit" class="staff-add__btn">Назначить</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card" th:if="${staffAvailable}">
+        <h2 class="staff-list__title">Текущие сотрудники</h2>
+        <div class="moderation-table-wrap" th:if="${!staff.isEmpty()}">
+            <table class="moderation-table">
+                <thead>
+                <tr>
+                    <th>E-mail</th>
+                    <th>Имя</th>
+                    <th class="moderation-table__th-role">Роль</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${staff}">
+                    <td th:text="${u.email}">a@b.c</td>
+                    <td th:text="${u.name != null and !u.name.isEmpty() ? u.name : '—'}">—</td>
+                    <td class="moderation-table__actions">
+                        <form th:if="${actingUserId == null or actingUserId != u.id}"
+                              method="post" th:action="@{/admin/staff/update-role}" class="staff-row__form">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <input type="hidden" name="userId" th:value="${u.id}"/>
+                            <label class="visually-hidden" th:for="|staff-role-${u.id}|">Новая роль</label>
+                            <select class="staff-row__control" th:id="|staff-role-${u.id}|" name="role" required>
+                                <option value="user" th:selected="${u.roleName == 'Пользователь'}">Пользователь</option>
+                                <option value="manager" th:selected="${u.roleName == 'Менеджер'}">Менеджер</option>
+                                <option value="admin" th:selected="${u.roleName == 'Администратор'}">Администратор</option>
+                            </select>
+                            <button type="submit" class="staff-row__control staff-row__btn">Сохранить</button>
+                        </form>
+                        <span class="muted small" th:if="${actingUserId != null and actingUserId == u.id}">Это вы</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="muted" th:if="${staff.isEmpty()}">Нет пользователей с ролями менеджера или администратора.</p>
+    </section>
+</main>
+</body>
+</html>

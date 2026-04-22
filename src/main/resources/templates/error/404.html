@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Не найдено</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<main class="container error-page">
+    <h1>404</h1>
+    <p th:text="${message}">Не найдено</p>
+    <p><a th:href="@{/manager/applications}">На список заявок</a></p>
+</main>
+</body>
+</html>

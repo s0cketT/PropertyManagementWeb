@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Модерация объектов</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<header th:replace="~{fragments/nav :: navbar}"></header>
+
+<main class="container">
+    <div class="page-head">
+        <h1>Объекты на модерации</h1>
+        <p class="muted">Карточки в очереди. Откройте объект для полного просмотра и кнопок «Одобрить» / «Отклонить».</p>
+    </div>
+
+    <p class="flash flash--ok" th:if="${successMessage}" th:text="${successMessage}"></p>
+    <p class="flash flash--err" th:if="${errorMessage}" th:text="${errorMessage}"></p>
+
+    <form class="card moderation-filters" method="get" th:action="@{/admin/moderation}">
+        <div class="moderation-filters__row">
+            <label>
+                <span class="label">Дата с</span>
+                <input type="date" name="dateFrom" th:value="${dateFrom}"/>
+            </label>
+            <label>
+                <span class="label">Дата по</span>
+                <input type="date" name="dateTo" th:value="${dateTo}"/>
+            </label>
+            <label class="moderation-filters__title">
+                <span class="label">Название</span>
+                <input type="search" name="title" placeholder="Часть заголовка" th:value="${titleFilter}"/>
+            </label>
+            <label class="moderation-filters__title">
+                <span class="label">Почта владельца</span>
+                <input type="search" name="email" placeholder="Часть e-mail" th:value="${emailFilter}" autocomplete="off"/>
+            </label>
+            <div class="moderation-filters__buttons">
+                <button type="submit" class="btn-apply">Применить</button>
+                <a class="filter-chip" th:href="@{/admin/moderation}">Сбросить</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="card empty-hint moderation-empty" th:if="${properties.isEmpty()}">
+        <p class="muted">Нет объектов по заданным условиям.</p>
+    </div>
+
+    <div class="moderation-grid" th:if="${!properties.isEmpty()}">
+        <article class="moderation-card" th:each="p : ${properties}">
+            <div class="moderation-card__top">
+                <a class="moderation-card__title" th:href="@{/admin/moderation/{id}(id=${p.propertyId})}"
+                   th:text="${p.title}">Заголовок</a>
+                <span class="moderation-card__id" th:text="'#' + ${p.propertyId}">#1</span>
+            </div>
+            <div class="moderation-card__meta">
+                <span class="moderation-card__badge" th:text="${p.moderationStatusLabel}">На модерации</span>
+                <span class="moderation-card__date muted"
+                      th:text="${p.createdAt != null ? #temporals.format(p.createdAt, 'dd.MM.yyyy · HH:mm') : '—'}">—</span>
+            </div>
+            <p class="muted small moderation-card__owner" th:if="${p.ownerEmail != null and !p.ownerEmail.isEmpty()}">
+                Владелец: <span th:text="${p.ownerEmail}">user@mail</span>
+            </p>
+            <div class="moderation-card__actions">
+                <a class="moderation-card__open" th:href="@{/admin/moderation/{id}(id=${p.propertyId})}">Подробнее</a>
+                <form class="moderation-card__form" method="post"
+                      th:action="@{/admin/properties/{id}/moderation(id=${p.propertyId})}">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <label class="moderation-card__select-wrap">
+                        <span class="visually-hidden">Статус</span>
+                        <select name="moderationStatusId" class="moderation-card__select" aria-label="Статус модерации">
+                            <option th:each="ms : ${moderationStatuses}"
+                                    th:value="${ms.id}"
+                                    th:selected="${ms.id == p.moderationStatusId}"
+                                    th:text="${ms.name}">—</option>
+                        </select>
+                    </label>
+                    <button type="submit" class="moderation-card__save">Сохранить</button>
+                </form>
+                <details class="moderation-card__reject">
+                    <summary class="moderation-card__reject-summary">Отклонить</summary>
+                    <form class="moderation-card__reject-form" method="post"
+                          th:action="@{/admin/moderation/{id}/reject(id=${p.propertyId})}">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                        <label class="moderation-reject-label">
+                            <span class="moderation-reject-label-text">Комментарий</span>
+                            <textarea name="adminComment" class="moderation-card__reject-textarea" rows="3"
+                                      placeholder="Причина отклонения (необязательно)"></textarea>
+                        </label>
+                        <button type="submit" class="moderation-card__reject-btn">Подтвердить отклонение</button>
+                    </form>
+                </details>
+            </div>
+        </article>
+    </div>
+</main>
+</body>
+</html>
