@@ -25,6 +25,7 @@ import org.example.propertymanagement.entity.PropertyApplicationListEntity;
 import org.example.propertymanagement.entity.PropertyFullSnapshotEntity;
 import org.example.propertymanagement.entity.PropertyModerationRowEntity;
 import org.example.propertymanagement.infrastructure.DbEnumLabelsRu;
+import org.example.propertymanagement.infrastructure.supabase.StaffPostgrestAccess;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -42,7 +43,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * Доступ к данным через Supabase REST (PostgREST): {@code apikey} + Bearer anon key.
+ * PostgREST для веб-панели: JWT сотрудника или {@code service_role}. Справочники — через anon (public read).
  */
 @Repository
 public class SupabasePropertyApplicationRepository implements PropertyApplicationRepository {
@@ -50,22 +51,24 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
     private static final Logger log = LoggerFactory.getLogger(SupabasePropertyApplicationRepository.class);
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final int POSTGREST_ERR_BODY_LOG_MAX = 800;
-    private static final String FAVORITE_FN_USER = "00000000-0000-0000-0000-000000000000";
 
     private final RestClient supabaseRestClient;
     private final DbEnumLabelsRu dbEnumLabelsRu;
     private final RestClient supabaseServiceRestClient;
     private final RestClient postgrestAnonApikeyOnly;
+    private final StaffPostgrestAccess staffPostgrestAccess;
 
     public SupabasePropertyApplicationRepository(
             RestClient supabaseRestClient,
             DbEnumLabelsRu dbEnumLabelsRu,
             @Autowired(required = false) @Qualifier("supabaseServiceRestClient") RestClient supabaseServiceRestClient,
-            @Qualifier("supabasePostgrestAnonApikeyOnly") RestClient postgrestAnonApikeyOnly) {
+            @Qualifier("supabasePostgrestAnonApikeyOnly") RestClient postgrestAnonApikeyOnly,
+            StaffPostgrestAccess staffPostgrestAccess) {
         this.supabaseRestClient = supabaseRestClient;
         this.dbEnumLabelsRu = dbEnumLabelsRu;
         this.supabaseServiceRestClient = supabaseServiceRestClient;
         this.postgrestAnonApikeyOnly = postgrestAnonApikeyOnly;
+        this.staffPostgrestAccess = staffPostgrestAccess;
     }
 
     @Override
@@ -92,27 +95,11 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
     }
 
     /**
-     * Заявки и справочники для панели: {@code service_role}, иначе anon+Bearer (RLS для staff), иначе anon.
+     * Чтение заявок и связанных таблиц: JWT staff или {@code service_role} (не гостевой anon).
      */
     private String staffReadGet(String accessToken, Function<UriBuilder, URI> uriSpec) {
         try {
-            if (supabaseServiceRestClient != null) {
-                return supabaseServiceRestClient.get()
-                        .uri(uriSpec)
-                        .retrieve()
-                        .body(String.class);
-            }
-            if (accessToken != null && !accessToken.isBlank()) {
-                return postgrestAnonApikeyOnly.get()
-                        .uri(uriSpec)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken.trim())
-                        .retrieve()
-                        .body(String.class);
-            }
-            return supabaseRestClient.get()
-                    .uri(uriSpec)
-                    .retrieve()
-                    .body(String.class);
+            return staffPostgrestAccess.get(accessToken, uriSpec);
         } catch (RestClientResponseException e) {
             log.error(
                     "staffReadGet HTTP {} body={}",
@@ -142,10 +129,7 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
                             .path("/property_applications")
                             .queryParam("order", "created_at.desc");
                     if (statusIdFilter != null) {
-                        ub.queryParam("moderation_status_id", "eq." + statusIdFilter);
-                    }
-                    if (assignedManagerIdFilter != null && !assignedManagerIdFilter.isBlank()) {
-                        log.debug("Игнор assignedManagerIdFilter: в property_applications нет assigned_manager_id");
+                        ub.queryParam("application_status_id", "eq." + statusIdFilter);
                     }
                     if (dateFrom != null) {
                         OffsetDateTime start = dateFrom.atStartOfDay().atOffset(ZoneOffset.UTC);
@@ -162,8 +146,9 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
         JsonNode apps = readArray(json, "property_applications");
         if (apps.isEmpty()) {
             log.warn("""
-                    property_applications: пустой ответ. Проверьте: 1) sql/supabase_staff_select_property_applications.sql в Supabase; \
-                    2) APP_SUPABASE_SERVICE_ROLE_KEY; 3) JWT в сессии (см. лог hasJwt) — политика «свой applicant» не даёт менеджеру чужие заявки без staff SELECT.""");
+                    property_applications: пустой ответ. Проверьте: 1) sql/supabase_staff_select_property_applications.sql; \
+                    2) JWT staff или APP_SUPABASE_SERVICE_ROLE_KEY (гостевой anon не используется в панели); \
+                    3) RLS users — sql/supabase_users_select_authenticated_unified.sql.""");
             return List.of();
         }
         log.info("Загружено строк из property_applications: {}", apps.size());
@@ -174,7 +159,7 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
 
         for (JsonNode a : apps) {
             propertyIds.add(a.get("property_id").asInt());
-            statusIds.add(moderationStatusIdFromApplication(a));
+            statusIds.add(applicationStatusIdFromApplication(a));
         }
 
         Map<Integer, JsonNode> propsById = fetchPropertiesByIds(propertyIds, accessToken);
@@ -191,15 +176,17 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
             if (!aid.isEmpty()) {
                 userIds.add(aid);
             }
-            if (a.hasNonNull("assigned_manager_id")) {
-                String mid = a.get("assigned_manager_id").asText();
+            int pid = a.get("property_id").asInt();
+            JsonNode pr = propsById.get(pid);
+            if (pr != null && pr.hasNonNull("manager_id")) {
+                String mid = pr.get("manager_id").asText();
                 if (mid != null && !mid.isBlank()) {
                     userIds.add(mid);
                 }
             }
         }
 
-        StatusLabelAndRaw statusMaps = fetchModerationStatusLabelAndRaw(statusIds, accessToken);
+        StatusLabelAndRaw statusMaps = fetchApplicationStatusLabelAndRaw(statusIds, accessToken);
         Map<String, JsonNode> usersById = fetchUsersByIds(userIds, accessToken);
         log.info("Пользователи для списка: запрошено uuid={}, получено={}", userIds.size(), usersById.size());
         Map<Integer, JsonNode> locByPropertyId = fetchLocationsByPropertyIds(propertyIds, accessToken);
@@ -225,19 +212,29 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
             JsonNode loc = locByPropertyId.get(propertyId);
 
             String locationShort = formatLocation(loc);
-            int sid = moderationStatusIdFromApplication(a);
+            int sid = applicationStatusIdFromApplication(a);
             String statusName = statusMaps.labelById().getOrDefault(sid, "");
             String rawName = statusMaps.rawById().getOrDefault(sid, "");
-            String assignedId = a.hasNonNull("assigned_manager_id")
-                    ? a.get("assigned_manager_id").asText()
-                    : "";
-            JsonNode managerNode = !assignedId.isEmpty() ? usersById.get(assignedId) : null;
+            String propManagerId = "";
+            if (prop != null && prop.hasNonNull("manager_id")) {
+                propManagerId = prop.get("manager_id").asText().trim();
+            }
+            if (assignedManagerIdFilter != null
+                    && !assignedManagerIdFilter.isBlank()
+                    && !assignedManagerIdFilter.trim().equals(propManagerId)) {
+                continue;
+            }
+            JsonNode managerNode = !propManagerId.isEmpty() ? usersById.get(propManagerId) : null;
             String assignedManagerEmail = textOrEmpty(managerNode != null ? managerNode.get("email") : null);
-            boolean canTake = "На модерации".equals(rawName) && (assignedId == null || assignedId.isBlank());
+            boolean canTake =
+                    "В обработке".equals(rawName)
+                            && currentManagerUserId != null
+                            && (propManagerId.isEmpty()
+                                    || propManagerId.equals(currentManagerUserId.trim()));
             boolean canFinish = "В работе".equals(rawName)
                     && currentManagerUserId != null
-                    && !assignedId.isEmpty()
-                    && currentManagerUserId.equals(assignedId);
+                    && !propManagerId.isEmpty()
+                    && currentManagerUserId.equals(propManagerId);
             String applicantEmail = textOrEmpty(applicant != null ? applicant.get("email") : null);
             String applicantName = textOrEmpty(applicant != null ? applicant.get("name") : null);
             String applicantPhone = textOrEmpty(applicant != null ? applicant.get("phone") : null);
@@ -298,9 +295,45 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
     }
 
     @Override
-    public List<ApplicationStatusEntity> findAllApplicationStatuses() {
-        // Таблица application_statuses снята; статус заявки на объект — тот же справочник, что и модерация (moderation_statuses).
-        return findAllModerationStatuses();
+    public List<ApplicationStatusEntity> findAllApplicationStatuses(String accessToken) {
+        String json = staffReadGet(
+                accessToken,
+                uriBuilder -> uriBuilder
+                        .path("/application_statuses")
+                        .queryParam("order", "id.asc")
+                        .build());
+        SupabaseRestResponseLogger.log("GET /application_statuses (справочник заявок)", json);
+        List<ApplicationStatusEntity> list = new ArrayList<>();
+        for (JsonNode s : readArray(json, "application_statuses all")) {
+            list.add(new ApplicationStatusEntity(
+                    s.get("id").asInt(),
+                    dbEnumLabelsRu.label("application_statuses", s.get("name").asText())));
+        }
+        return list;
+    }
+
+    /** Статусы заявок: {@code application_statuses}. */
+    private StatusLabelAndRaw fetchApplicationStatusLabelAndRaw(Set<Integer> ids, String accessToken) {
+        if (ids.isEmpty()) {
+            return new StatusLabelAndRaw(Map.of(), Map.of());
+        }
+        String in = ids.stream().map(String::valueOf).collect(Collectors.joining(","));
+        String json = staffReadGet(
+                accessToken,
+                uriBuilder -> uriBuilder
+                        .path("/application_statuses")
+                        .queryParam("id", "in.(" + in + ")")
+                        .queryParam("select", "id,name")
+                        .build());
+        Map<Integer, String> labelById = new HashMap<>();
+        Map<Integer, String> rawById = new HashMap<>();
+        for (JsonNode s : readArray(json, "application_statuses batch")) {
+            int id = s.get("id").asInt();
+            String raw = s.get("name").asText();
+            rawById.put(id, raw);
+            labelById.put(id, dbEnumLabelsRu.label("application_statuses", raw));
+        }
+        return new StatusLabelAndRaw(labelById, rawById);
     }
 
     @Override
@@ -328,45 +361,46 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
             return Optional.empty();
         }
         String ownerId = prop.get("owner_id").asText();
+        String propManagerId = prop.hasNonNull("manager_id") ? prop.get("manager_id").asText().trim() : "";
 
-        Set<String> ids = new HashSet<>();
-        ids.add(ownerId);
+        Set<String> partyIds = new HashSet<>();
+        partyIds.add(ownerId);
         if (!applicantId.isEmpty()) {
-            ids.add(applicantId);
+            partyIds.add(applicantId);
         }
-        if (a.hasNonNull("assigned_manager_id")) {
-            String am = a.get("assigned_manager_id").asText();
-            if (am != null && !am.isBlank()) {
-                ids.add(am);
-            }
+        if (!propManagerId.isEmpty()) {
+            partyIds.add(propManagerId);
         }
-        Map<String, JsonNode> users = fetchUsersByIds(ids, accessToken);
+        Map<String, JsonNode> users = fetchUsersByIds(partyIds, accessToken);
         JsonNode buyer = users.get(applicantId);
         JsonNode seller = users.get(ownerId);
 
-        int stId = moderationStatusIdFromApplication(a);
-        StatusLabelAndRaw st = fetchModerationStatusLabelAndRaw(Set.of(stId), accessToken);
+        int stId = applicationStatusIdFromApplication(a);
+        StatusLabelAndRaw st = fetchApplicationStatusLabelAndRaw(Set.of(stId), accessToken);
         String statusName = st.labelById().getOrDefault(stId, "");
-        String rawModeration = st.rawById().getOrDefault(stId, "");
-        String rawStatus = mapApplicationModerationToLegacyRaw(rawModeration);
-        String assignedId = a.hasNonNull("assigned_manager_id")
-                ? a.get("assigned_manager_id").asText()
-                : "";
-        JsonNode assignedNode = !assignedId.isEmpty() ? users.get(assignedId) : null;
+        String rawApplicationStatus = st.rawById().getOrDefault(stId, "");
+        String rawStatus = mapApplicationStatusToLegacyRaw(rawApplicationStatus);
+        JsonNode assignedNode = !propManagerId.isEmpty() ? users.get(propManagerId) : null;
         String assignedManagerEmail = textOrEmpty(assignedNode != null ? assignedNode.get("email") : null);
-        boolean canTake = "На модерации".equals(rawModeration) && (assignedId == null || assignedId.isBlank());
-        boolean canFinish = "В работе".equals(rawModeration)
+        boolean canTake =
+                "В обработке".equals(rawApplicationStatus)
+                        && viewerUserId != null
+                        && (propManagerId.isEmpty() || propManagerId.equals(viewerUserId.trim()));
+        boolean canFinish = "В работе".equals(rawApplicationStatus)
                 && viewerUserId != null
-                && !assignedId.isEmpty()
-                && viewerUserId.equals(assignedId);
+                && !propManagerId.isEmpty()
+                && viewerUserId.equals(propManagerId);
+
+        String managerPortalNote =
+                prop.hasNonNull("manager_comment") ? textOrEmpty(prop.get("manager_comment")).trim() : "";
 
         ApplicationMetaEntity meta = new ApplicationMetaEntity(
                 a.get("id").asLong(),
                 statusName,
                 applicationTextField(a, "comment", "message"),
-                applicationTextField(a, "manager_comment", "manager_note"),
+                managerPortalNote.isEmpty() ? null : managerPortalNote,
                 parseOffset(a.get("created_at")),
-                parseOffset(a.get("updated_at")),
+                null,
                 canTake,
                 assignedManagerEmail,
                 canFinish,
@@ -376,7 +410,7 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
         PartyInfoEntity buyerInfo = toParty(buyer);
         PartyInfoEntity sellerInfo = toParty(seller);
 
-        PropertyFullSnapshotEntity snapshot = loadPropertySnapshotViaRpc(propertyId);
+        PropertyFullSnapshotEntity snapshot = loadPropertySnapshotViaRpc(propertyId, viewerUserId, accessToken);
         if (snapshot == null) {
             return Optional.empty();
         }
@@ -384,25 +418,26 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
         return Optional.of(new PropertyApplicationDetailEntity(meta, buyerInfo, sellerInfo, snapshot));
     }
 
-    private PropertyFullSnapshotEntity loadPropertySnapshotViaRpc(int propertyId) {
-        String body = """
-                {"p_user_uuid":"%s"}
-                """.formatted(FAVORITE_FN_USER);
-
-        String rpcJson = supabaseRestClient.post()
-                .uri("/rpc/get_properties_with_favorite")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
-                .retrieve()
-                .body(String.class);
-
+    private PropertyFullSnapshotEntity loadPropertySnapshotViaRpc(int propertyId, String staffUserId, String accessToken) {
+        String userUuid = staffUserId != null && !staffUserId.isBlank()
+                ? staffUserId.trim()
+                : "00000000-0000-0000-0000-000000000000";
+        String body;
+        try {
+            body = MAPPER.createObjectNode().put("p_user_uuid", userUuid).toString();
+        } catch (Exception e) {
+            throw new IllegalStateException("Не удалось собрать тело RPC get_properties_with_favorite", e);
+        }
+        String rpcJson = staffPostgrestAccess.post(accessToken, "/rpc/get_properties_with_favorite", body);
         JsonNode arr = readArray(rpcJson, "rpc/get_properties_with_favorite");
         for (JsonNode row : arr) {
             if (row.path("id").asInt() == propertyId) {
                 return RpcPropertySnapshotMapper.fromRpcRow(row);
             }
         }
-        log.warn("RPC get_properties_with_favorite не вернул объект id={}", propertyId);
+        log.warn(
+                "RPC get_properties_with_favorite не вернул объект id={} (RLS staff или объект вне каталога гостя)",
+                propertyId);
         return null;
     }
 
@@ -412,7 +447,7 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
                 uriBuilder -> uriBuilder
                         .path("/properties")
                         .queryParam("id", "eq." + propertyId)
-                        .queryParam("select", "id,title,owner_id")
+                        .queryParam("select", "id,title,owner_id,manager_id,manager_comment")
                         .build());
         JsonNode arr = readArray(json, "properties single");
         return arr.isEmpty() ? null : arr.get(0);
@@ -440,7 +475,7 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
                 uriBuilder -> uriBuilder
                         .path("/properties")
                         .queryParam("id", "in.(" + in + ")")
-                        .queryParam("select", "id,title,owner_id")
+                        .queryParam("select", "id,title,owner_id,manager_id,manager_comment")
                         .build());
         Map<Integer, JsonNode> map = new HashMap<>();
         for (JsonNode p : readArray(json, "properties batch")) {
@@ -450,30 +485,6 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
     }
 
     private record StatusLabelAndRaw(Map<Integer, String> labelById, Map<Integer, String> rawById) {
-    }
-
-    /** Статусы заявок: {@code moderation_statuses} (На модерации / Одобрено / Отклонено). */
-    private StatusLabelAndRaw fetchModerationStatusLabelAndRaw(Set<Integer> ids, String accessToken) {
-        if (ids.isEmpty()) {
-            return new StatusLabelAndRaw(Map.of(), Map.of());
-        }
-        String in = ids.stream().map(String::valueOf).collect(Collectors.joining(","));
-        String json = staffReadGet(
-                accessToken,
-                uriBuilder -> uriBuilder
-                        .path("/moderation_statuses")
-                        .queryParam("id", "in.(" + in + ")")
-                        .queryParam("select", "id,name")
-                        .build());
-        Map<Integer, String> labelById = new HashMap<>();
-        Map<Integer, String> rawById = new HashMap<>();
-        for (JsonNode s : readArray(json, "moderation_statuses batch (applications)")) {
-            int id = s.get("id").asInt();
-            String raw = s.get("name").asText();
-            rawById.put(id, raw);
-            labelById.put(id, dbEnumLabelsRu.label("moderation_statuses", raw));
-        }
-        return new StatusLabelAndRaw(labelById, rawById);
     }
 
     @Override
@@ -486,20 +497,41 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
             throw new IllegalStateException("Заявка не найдена.");
         }
         JsonNode a = opt.get();
-        int pendingId = findModerationStatusIdByName("На модерации")
-                .orElseThrow(() -> new IllegalStateException("В БД нет статуса «На модерации»"));
-        if (moderationStatusIdFromApplication(a) != pendingId) {
-            throw new IllegalStateException("Взять в работу можно только заявку в статусе «На модерации».");
+        int propertyId = a.get("property_id").asInt();
+
+        JsonNode prop = fetchSingleProperty(propertyId, accessToken);
+        if (prop == null) {
+            throw new IllegalStateException("Объявление по заявке не найдено.");
         }
-        if (a.hasNonNull("assigned_manager_id") && !a.get("assigned_manager_id").asText().isBlank()) {
-            throw new IllegalStateException("По заявке уже назначен менеджер.");
-        }
-        int inWork = findModerationStatusIdByName("В работе")
+
+        int pendingId = findApplicationStatusIdByNameWithStaff("В обработке", accessToken)
                 .orElseThrow(() -> new IllegalStateException(
-                        "Нет статуса «В работе». Выполните sql/add_moderation_statuses_workflow.sql в Supabase."));
+                        "В БД нет статуса заявки «В обработке» (справочник application_statuses)."));
+        int st = applicationStatusIdFromApplication(a);
+        if (st != pendingId) {
+            throw new IllegalStateException("Взять в работу можно только заявку в статусе «В обработке».");
+        }
+
+        String propMgr = "";
+        if (prop.hasNonNull("manager_id")) {
+            propMgr = prop.get("manager_id").asText().trim();
+        }
+        if (!propMgr.isEmpty() && !propMgr.equals(managerStaffId.trim())) {
+            throw new IllegalStateException("Объявление уже закреплено за другим менеджером.");
+        }
+
+        int inWork = findApplicationStatusIdByNameWithStaff("В работе", accessToken)
+                .orElseThrow(() -> new IllegalStateException(
+                        "В БД нет статуса заявки «В работе» (справочник application_statuses)."));
+
+        if (propMgr.isEmpty()) {
+            ObjectNode assignMgr = MAPPER.createObjectNode();
+            assignMgr.put("manager_id", managerStaffId.trim());
+            patchPropertyRow(propertyId, assignMgr, accessToken);
+        }
+
         ObjectNode body = MAPPER.createObjectNode();
-        body.put("assigned_manager_id", managerStaffId);
-        body.put("moderation_status_id", inWork);
+        body.put("application_status_id", inWork);
         patchPropertyApplication(applicationId, body, accessToken);
     }
 
@@ -511,28 +543,39 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
             throw new IllegalStateException("Заявка не найдена.");
         }
         JsonNode a = opt.get();
-        int inWorkId = findModerationStatusIdByName("В работе")
+        int propertyId = a.get("property_id").asInt();
+        JsonNode prop = fetchSingleProperty(propertyId, accessToken);
+        if (prop == null) {
+            throw new IllegalStateException("Объявление по заявке не найдено.");
+        }
+        String propMgr = "";
+        if (prop.hasNonNull("manager_id")) {
+            propMgr = prop.get("manager_id").asText().trim();
+        }
+        int inWorkId = findApplicationStatusIdByNameWithStaff("В работе", accessToken)
                 .orElseThrow(() -> new IllegalStateException(
-                        "Нет статуса «В работе» (sql/add_moderation_statuses_workflow.sql)."));
-        if (moderationStatusIdFromApplication(a) != inWorkId) {
+                        "В БД нет статуса заявки «В работе» (справочник application_statuses)."));
+        if (applicationStatusIdFromApplication(a) != inWorkId) {
             throw new IllegalStateException("Завершить или отменить можно только заявку в статусе «В работе».");
         }
-        String assigned = a.hasNonNull("assigned_manager_id") ? a.get("assigned_manager_id").asText() : "";
-        if (assigned.isEmpty() || !assigned.equals(managerUserId)) {
-            throw new IllegalStateException("Действие доступно только назначенному менеджеру.");
+        String uid = managerUserId != null ? managerUserId.trim() : "";
+        if (propMgr.isEmpty() || !propMgr.equals(uid)) {
+            throw new IllegalStateException("Действие доступно только закреплённому за объявлением менеджеру.");
         }
         int nextId = cancel
-                ? findModerationStatusIdByName("Отклонено")
-                        .orElseThrow(() -> new IllegalStateException("В БД нет статуса «Отклонено»."))
-                : findModerationStatusIdByName("Выполнена")
+                ? findApplicationStatusIdByNameWithStaff("Отклонена", accessToken)
+                        .orElseThrow(() -> new IllegalStateException("В БД нет статуса заявки «Отклонена»."))
+                : findApplicationStatusIdByNameWithStaff("Выполнена", accessToken)
                         .orElseThrow(() -> new IllegalStateException(
-                                "Нет статуса «Выполнена». Выполните sql/add_moderation_statuses_workflow.sql в Supabase."));
+                                "В БД нет статуса заявки «Выполнена» (справочник application_statuses)."));
         ObjectNode body = MAPPER.createObjectNode();
-        body.put("moderation_status_id", nextId);
-        if (managerNote != null && !managerNote.isBlank()) {
-            body.put("manager_comment", managerNote.trim());
-        }
+        body.put("application_status_id", nextId);
         patchPropertyApplication(applicationId, body, accessToken);
+        if (managerNote != null && !managerNote.isBlank()) {
+            ObjectNode pbody = MAPPER.createObjectNode();
+            pbody.put("manager_comment", managerNote.trim());
+            patchPropertyRow(propertyId, pbody, accessToken);
+        }
     }
 
     private Optional<JsonNode> fetchPropertyApplicationRow(long applicationId, String accessToken) {
@@ -625,14 +668,9 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
             }
             return ub.build();
         };
-        String apiMode;
-        if (supabaseServiceRestClient != null) {
-            apiMode = "service_role";
-        } else if (jwt) {
-            apiMode = "anon_apikey_plus_jwt";
-        } else {
-            apiMode = "anon_only";
-        }
+        String apiMode = supabaseServiceRestClient != null
+                ? "service_role"
+                : (jwt ? "anon_apikey_plus_jwt" : "none");
         log.info(
                 "findPropertiesByModerationStatusId: mode={} filter moderation_status_id=eq.{} dateFrom={} dateTo={} titleFilter={} jwtPresent={}",
                 apiMode,
@@ -641,30 +679,16 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
                 dateTo,
                 titleContains,
                 jwt);
+        if (!staffPostgrestAccess.hasStaffCredentials(accessToken)) {
+            log.warn(
+                    "Очередь модерации: {} Войдите как администратор/менеджер или задайте APP_SUPABASE_SERVICE_ROLE_KEY. "
+                            + "sql/supabase_staff_select_properties_moderation.sql",
+                    StaffPostgrestAccess.STAFF_CREDENTIALS_REQUIRED);
+            return List.of();
+        }
         String json;
-        // service_role обходит RLS; приоритет над JWT — иначе при логине в панель anon+Bearer мог не отдавать очередь.
         try {
-            if (supabaseServiceRestClient != null) {
-                json = supabaseServiceRestClient.get()
-                        .uri(moderationPropertiesListUri)
-                        .retrieve()
-                        .body(String.class);
-            } else if (jwt) {
-                json = postgrestAnonApikeyOnly.get()
-                        .uri(moderationPropertiesListUri)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken.trim())
-                        .retrieve()
-                        .body(String.class);
-            } else {
-                log.warn("""
-                        Очередь модерации без JWT: для роли anon RLS обычно отдаёт только объявления «Одобрено». \
-                        Войдите в панель (Supabase session) или задайте APP_SUPABASE_SERVICE_ROLE_KEY. \
-                        Для чтения неутверждённых объектов с JWT выполните sql/supabase_staff_select_properties_moderation.sql в Supabase.""");
-                json = supabaseRestClient.get()
-                        .uri(moderationPropertiesListUri)
-                        .retrieve()
-                        .body(String.class);
-            }
+            json = staffPostgrestAccess.get(accessToken, moderationPropertiesListUri);
         } catch (RestClientResponseException e) {
             log.error(
                     "GET /properties (moderation queue) HTTP {} body={}",
@@ -744,43 +768,21 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
             return Map.of();
         }
         String inList = ownerIds.stream().sorted().collect(Collectors.joining(","));
-        String usersMode = supabaseServiceRestClient != null
-                ? "service_role"
-                : (accessToken != null && !accessToken.isBlank() ? "anon_apikey_plus_jwt" : "anon_only");
+        if (!staffPostgrestAccess.hasStaffCredentials(accessToken)) {
+            log.warn("fetchUserEmailsByOwnerIds: нет JWT/service_role, пропуск {} id", ownerIds.size());
+            return Map.of();
+        }
         String json;
         try {
-            boolean jwt = accessToken != null && !accessToken.isBlank();
-            if (supabaseServiceRestClient != null) {
-                json = supabaseServiceRestClient.get()
-                        .uri(uriBuilder -> uriBuilder
-                                .path("/users")
-                                .queryParam("id", "in.(" + inList + ")")
-                                .queryParam("select", "id,email")
-                                .build())
-                        .retrieve()
-                        .body(String.class);
-            } else if (jwt) {
-                json = postgrestAnonApikeyOnly.get()
-                        .uri(uriBuilder -> uriBuilder
-                                .path("/users")
-                                .queryParam("id", "in.(" + inList + ")")
-                                .queryParam("select", "id,email")
-                                .build())
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken.trim())
-                        .retrieve()
-                        .body(String.class);
-            } else {
-                json = supabaseRestClient.get()
-                        .uri(uriBuilder -> uriBuilder
-                                .path("/users")
-                                .queryParam("id", "in.(" + inList + ")")
-                                .queryParam("select", "id,email")
-                                .build())
-                        .retrieve()
-                        .body(String.class);
-            }
+            json = staffPostgrestAccess.get(
+                    accessToken,
+                    uriBuilder -> uriBuilder
+                            .path("/users")
+                            .queryParam("id", "in.(" + inList + ")")
+                            .queryParam("select", "id,email")
+                            .build());
         } catch (Exception e) {
-            log.warn("fetchUserEmailsByOwnerIds failed: mode={} count={} err={}", usersMode, ownerIds.size(), e.getMessage());
+            log.warn("fetchUserEmailsByOwnerIds failed: count={} err={}", ownerIds.size(), e.getMessage());
             return Map.of();
         }
         JsonNode arr = readArray(json, "users by owner ids");
@@ -790,26 +792,28 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
                 map.put(u.get("id").asText(), textOrEmpty(u.get("email")));
             }
         }
-        log.info("fetchUserEmailsByOwnerIds: mode={} requestedIds={} loadedEmails={}", usersMode, ownerIds.size(), map.size());
+        log.info("fetchUserEmailsByOwnerIds: requestedIds={} loadedEmails={}", ownerIds.size(), map.size());
         return map;
     }
 
     @Override
-    public Optional<PropertyFullSnapshotEntity> findPropertyFullSnapshotByPropertyId(int propertyId) {
-        return Optional.ofNullable(loadPropertySnapshotViaRpc(propertyId));
+    public Optional<PropertyFullSnapshotEntity> findPropertyFullSnapshotByPropertyId(
+            int propertyId, String staffUserId, String accessToken) {
+        return Optional.ofNullable(loadPropertySnapshotViaRpc(propertyId, staffUserId, accessToken));
     }
 
     @Override
-    public Optional<Integer> findPropertyModerationStatusId(int propertyId) {
-        RestClient client = supabaseServiceRestClient != null ? supabaseServiceRestClient : supabaseRestClient;
-        String json = client.get()
-                .uri(uriBuilder -> uriBuilder
+    public Optional<Integer> findPropertyModerationStatusId(int propertyId, String accessToken) {
+        if (!staffPostgrestAccess.hasStaffCredentials(accessToken)) {
+            return Optional.empty();
+        }
+        String json = staffPostgrestAccess.get(
+                accessToken,
+                uriBuilder -> uriBuilder
                         .path("/properties")
                         .queryParam("id", "eq." + propertyId)
                         .queryParam("select", "moderation_status_id")
-                        .build())
-                .retrieve()
-                .body(String.class);
+                        .build());
         JsonNode arr = readArray(json, "properties moderation_status_id");
         if (arr.isEmpty()) {
             return Optional.empty();
@@ -960,11 +964,30 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
         return arr.isEmpty() ? Optional.empty() : Optional.of(arr.get(0).get("id").asInt());
     }
 
+    @Override
+    public Optional<Integer> findApplicationStatusIdByName(String name) {
+        return findApplicationStatusIdByNameWithStaff(name, null);
+    }
+
+    private Optional<Integer> findApplicationStatusIdByNameWithStaff(String name, String accessToken) {
+        String json = staffReadGet(
+                accessToken,
+                uriBuilder -> uriBuilder
+                        .path("/application_statuses")
+                        .queryParam("name", "eq." + name)
+                        .queryParam("select", "id")
+                        .build());
+        JsonNode arr = readArray(json, "application_statuses by name");
+        return arr.isEmpty() ? Optional.empty() : Optional.of(arr.get(0).get("id").asInt());
+    }
+
     private Map<String, JsonNode> fetchUsersByIds(Set<String> ids, String accessToken) {
-        if (ids.isEmpty()) {
+        List<String> clean =
+                ids.stream().filter(id -> id != null && !id.isBlank()).map(String::trim).distinct().toList();
+        if (clean.isEmpty()) {
             return Map.of();
         }
-        String in = ids.stream().collect(Collectors.joining(","));
+        String in = String.join(",", clean);
         String json = staffReadGet(
                 accessToken,
                 uriBuilder -> uriBuilder
@@ -980,7 +1003,7 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
                 sellerTypeIds.add(u.get("seller_type_id").asInt());
             }
         }
-        Map<Integer, String> sellerTypeNames = fetchSellerTypeNames(sellerTypeIds);
+        Map<Integer, String> sellerTypeNames = fetchSellerTypeNames(sellerTypeIds, accessToken);
 
         Map<String, JsonNode> map = new HashMap<>();
         for (JsonNode u : arr) {
@@ -1003,19 +1026,18 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
         return map;
     }
 
-    private Map<Integer, String> fetchSellerTypeNames(Set<Integer> ids) {
+    private Map<Integer, String> fetchSellerTypeNames(Set<Integer> ids, String accessToken) {
         if (ids.isEmpty()) {
             return Map.of();
         }
         String in = ids.stream().map(String::valueOf).collect(Collectors.joining(","));
-        String json = supabaseRestClient.get()
-                .uri(uriBuilder -> uriBuilder
+        String json = staffReadGet(
+                accessToken,
+                uriBuilder -> uriBuilder
                         .path("/seller_types")
                         .queryParam("id", "in.(" + in + ")")
                         .queryParam("select", "id,name")
-                        .build())
-                .retrieve()
-                .body(String.class);
+                        .build());
         Map<Integer, String> map = new HashMap<>();
         for (JsonNode s : readArray(json, "seller_types batch")) {
             map.put(s.get("id").asInt(), s.get("name").asText());
@@ -1103,7 +1125,10 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
         return null;
     }
 
-    private static int moderationStatusIdFromApplication(JsonNode a) {
+    private static int applicationStatusIdFromApplication(JsonNode a) {
+        if (a.hasNonNull("application_status_id")) {
+            return a.get("application_status_id").asInt();
+        }
         if (a.hasNonNull("moderation_status_id")) {
             return a.get("moderation_status_id").asInt();
         }
@@ -1123,20 +1148,17 @@ public class SupabasePropertyApplicationRepository implements PropertyApplicatio
         return "";
     }
 
-    /**
-     * Для шаблонов, где ожидаются коды New / Completed / Cancelled ({@code applicationStatusRaw}).
-     */
-    private static String mapApplicationModerationToLegacyRaw(String moderationNameRu) {
-        if (moderationNameRu == null || moderationNameRu.isEmpty()) {
+    /** Для шаблонов — коды New / In progress / Completed / Cancelled ({@code applicationStatusRaw}). */
+    private static String mapApplicationStatusToLegacyRaw(String statusNameRu) {
+        if (statusNameRu == null || statusNameRu.isEmpty()) {
             return "";
         }
-        return switch (moderationNameRu) {
-            case "На модерации" -> "New";
+        return switch (statusNameRu) {
+            case "В обработке" -> "New";
             case "В работе" -> "In progress";
             case "Выполнена" -> "Completed";
-            case "Отклонено" -> "Cancelled";
-            case "Одобрено" -> "Approved";
-            default -> moderationNameRu;
+            case "Отклонена", "Отклонено" -> "Cancelled";
+            default -> statusNameRu;
         };
     }
 

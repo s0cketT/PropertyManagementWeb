@@ -52,7 +52,7 @@ public class AdminApplicationController {
         String uid = principal != null ? principal.userId() : null;
         var applications = propertyApplicationService.listApplications(
                 statusId, dateFrom, dateTo, email, uid, staffAccessToken(principal));
-        var statuses = propertyApplicationService.listApplicationStatuses();
+        var statuses = propertyApplicationService.listApplicationStatuses(staffAccessToken(principal));
         model.addAttribute("applications", applications);
         model.addAttribute("statuses", statuses);
         model.addAttribute("selectedStatusId", statusId);
@@ -96,12 +96,17 @@ public class AdminApplicationController {
     }
 
     @GetMapping("/admin/moderation/{propertyId}")
-    public String moderationDetail(@PathVariable int propertyId, Model model) {
-        var snap = propertyApplicationService.getPropertyFullSnapshot(propertyId)
+    public String moderationDetail(
+            @PathVariable int propertyId,
+            @AuthenticationPrincipal AppUserPrincipal principal,
+            Model model) {
+        String token = staffAccessToken(principal);
+        String userId = principal != null ? principal.userId() : null;
+        var snap = propertyApplicationService.getPropertyFullSnapshot(propertyId, userId, token)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Объект не найден"));
         model.addAttribute("property", snap);
         model.addAttribute("missingFieldLabels", PropertySnapshotMissingFields.collect(snap));
-        model.addAttribute("canModerate", propertyApplicationService.canModerateProperty(propertyId));
+        model.addAttribute("canModerate", propertyApplicationService.canModerateProperty(propertyId, token));
         model.addAttribute("propertyId", propertyId);
         model.addAttribute("yandexMapsApiKey", yandexMapsProperties.mapsApiKey() != null ? yandexMapsProperties.mapsApiKey() : "");
         return "admin/moderation-detail";

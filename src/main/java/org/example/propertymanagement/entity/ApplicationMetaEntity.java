@@ -14,10 +14,7 @@ public record ApplicationMetaEntity(
         String assignedManagerEmail,
         /** Завершить / отменить: только у назначенного менеджера, пока заявка «В работе». */
         boolean canCompleteOrCancel,
-        /**
-         * Условные коды для UI: New, In progress, Completed, Cancelled, Approved
-         * (см. {@code mapApplicationModerationToLegacyRaw}).
-         */
+        /** Условные коды для UI: New (=В обработке), In progress, Completed, Cancelled. */
         String applicationStatusRaw
 ) {
 }

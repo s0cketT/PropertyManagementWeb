@@ -19,11 +19,21 @@
             <span class="login-card__brand-text">PropertyManager</span>
         </div>
         <h1 class="login-card__title">Вход в панель</h1>
-        <p class="login-error" th:if="${param.error}"
-           th:text="${session != null and session['SPRING_SECURITY_LAST_EXCEPTION'] != null} ? ${session['SPRING_SECURITY_LAST_EXCEPTION'].message} : 'Ошибка входа.'">Ошибка</p>
+        <p class="muted small">Только для администраторов и менеджеров. Пользователи — через мобильное приложение.</p>
+        <p class="login-error" th:if="${param.error != null and param.error[0] == 'csrf'}">
+            Сессия устарела или форма отправлена повторно. Обновите страницу (F5) и войдите снова.
+            Если сервер только что перезапустился — это нормально.
+        </p>
+        <p class="login-error" th:if="${param.error != null and param.error[0] == 'access'}">
+            Недостаточно прав для этой страницы. Войдите как администратор или менеджер.
+        </p>
+        <p class="login-error"
+           th:if="${param.error != null and (param.error[0] == '' or param.error[0] == 'true')}"
+           th:text="${session != null and session['SPRING_SECURITY_LAST_EXCEPTION'] != null} ? ${session['SPRING_SECURITY_LAST_EXCEPTION'].message} : 'Неверный email, пароль или нет доступа в панель.'">
+            Ошибка
+        </p>
         <p class="muted small" th:if="${param.logout}">Вы вышли из системы.</p>
         <form class="login-form" method="post" th:action="@{/login}">
-            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
             <label>
                 <span class="label">Электронная почта</span>
                 <input type="email" name="username" autocomplete="username" required/>

@@ -9,7 +9,7 @@ import org.example.propertymanagement.entity.PropertyFullSnapshotEntity;
 import com.fasterxml.jackson.databind.JsonNode;
 
 /**
- * Маппинг строки JSON из RPC {@code get_properties_with_favorite} в {@link PropertyFullSnapshotEntity}.
+ * Маппинг строки JSON из RPC {@code get_properties_with_favorite} (staff JWT / service_role в веб-панели).
  */
 public final class RpcPropertySnapshotMapper {
 

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Нагрузка менеджеров</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<header th:replace="~{fragments/nav :: navbar}"></header>
+
+<main class="container">
+    <div class="page-head">
+        <h1>Нагрузка менеджеров</h1>
+        <p class="flash flash--err" th:if="${workloadFlashError}" th:text="${workloadFlashError}"></p>
+    </div>
+
+    <section class="card empty-hint" th:if="${!rpcAvailable}">
+        <p class="muted">Данные недоступны: нужен JWT сессии Supabase или <code>APP_SUPABASE_SERVICE_ROLE_KEY</code>. Выполните в проекте
+            <code>sql/admin_manager_workload_stats.sql</code>, затем заново выполните вход.</p>
+    </section>
+
+    <th:block th:if="${rpcAvailable and workload != null}">
+        <section class="card workload-search">
+            <form class="workload-search__form" method="get" th:action="@{/admin/workload}">
+                <label class="workload-search__field">
+                    <span class="label">Поиск по e-mail менеджера</span>
+                    <input class="workload-search__input" type="search" name="managerEmail"
+                           th:value="${managerEmailQuery}" placeholder="почта" autocomplete="off"/>
+                </label>
+                <div class="workload-search__actions">
+                    <button type="submit" class="workload-search__btn">Найти</button>
+                    <a class="workload-search__reset" th:href="@{/admin/workload}" th:if="${managerEmailQuery != ''}">Сбросить</a>
+                </div>
+            </form>
+        </section>
+
+        <section class="card" th:if="${!workload.managers().isEmpty()}">
+            <h2 class="staff-list__title">Менеджеры</h2>
+            <p class="muted small workload-table-hint">Строки по e-mail и имени открывают объявления, где указан этот менеджер как ответственный.</p>
+            <div class="moderation-table-wrap">
+                <table class="moderation-table">
+                    <thead>
+                    <tr>
+                        <th>E-mail</th>
+                        <th>Имя</th>
+                        <th>Количество объектов</th>
+                        <th>В работе</th>
+                        <th>В обработке</th>
+                        <th>Активных заявок</th>
+                        <th>Выполнено</th>
+                        <th>Отклонено</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="m : ${workload.managers()}">
+                        <td>
+                            <a class="workload-manager-link"
+                               th:href="@{/admin/workload/{mid}(mid=${m.managerUserId})}"
+                               th:text="${m.managerEmail}">a@b.c</a>
+                        </td>
+                        <td>
+                            <a class="workload-manager-link"
+                               th:href="@{/admin/workload/{mid}(mid=${m.managerUserId})}"
+                               th:text="${m.managerName != null and !m.managerName.isBlank() ? m.managerName : '—'}">—</a>
+                        </td>
+                        <td th:text="${m.propertiesManaged}">0</td>
+                        <td th:text="${m.applicationsInProgress}">0</td>
+                        <td th:text="${m.applicationsPendingOnAssignedObjects}">0</td>
+                        <td th:text="${m.applicationsInProgress + m.applicationsPendingOnAssignedObjects}">0</td>
+                        <td th:text="${m.applicationsCompleted}">0</td>
+                        <td th:text="${m.applicationsRejected}">0</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card" th:if="${workload.managers().isEmpty()}">
+            <p class="muted" th:if="${managerEmailQuery != ''}">
+                Нет менеджеров, e-mail которых содержит введённую почту.
+            </p>
+            <p class="muted" th:if="${managerEmailQuery == ''}">
+                Нет пользователей с ролью «Менеджер» в <code>public.users</code>. Назначьте менеджеров в разделе «Сотрудники».
+            </p>
+        </section>
+    </th:block>
+
+    <section class="card empty-hint" th:if="${rpcAvailable and workload == null}">
+        <p class="muted">Не удалось загрузить сводку. Убедитесь, что в Supabase выполнена функция из
+            <code>sql/admin_manager_workload_stats.sql</code> (с параметром <code>p_email_contains</code>), и что вы входите как администратор.</p>
+    </section>
+</main>
+</body>
+</html>

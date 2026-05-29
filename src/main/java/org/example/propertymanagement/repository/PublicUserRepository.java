@@ -7,7 +7,7 @@ import org.example.propertymanagement.entity.PublicUserRecord;
 public interface PublicUserRepository {
 
     /**
-     * Профиль после входа: JWT пользователя (как в мобильном клиенте), RLS разрешает читать свою строку в {@code users}.
+     * Профиль после входа через PostgREST: сначала с JWT, при отказе RLS — с service_role, если настроен ключ.
      */
     Optional<PublicUserRecord> findProfile(String userId, String accessToken);
 }

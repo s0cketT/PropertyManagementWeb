@@ -1,5 +1,7 @@
 package org.example.propertymanagement.security;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -9,15 +11,24 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-public class AppUserPrincipal implements UserDetails {
+public class AppUserPrincipal implements UserDetails, Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     private final PublicUserRecord user;
     /** JWT Supabase из ответа password grant — для PATCH без service_role (RLS). */
     private final String supabaseAccessToken;
+    /** Роль панели по {@code users.role_id}, не по тексту из {@code roles.name}. */
+    private final StaffPortalAdmission staffPortalAdmission;
 
-    public AppUserPrincipal(PublicUserRecord user, String supabaseAccessToken) {
+    public AppUserPrincipal(
+            PublicUserRecord user,
+            String supabaseAccessToken,
+            StaffPortalAdmission staffPortalAdmission) {
         this.user = user;
         this.supabaseAccessToken = supabaseAccessToken;
+        this.staffPortalAdmission = staffPortalAdmission;
     }
 
     public PublicUserRecord user() {
@@ -33,16 +44,21 @@ public class AppUserPrincipal implements UserDetails {
         return Optional.ofNullable(supabaseAccessToken).filter(s -> !s.isBlank());
     }
 
+    public boolean isPanelAdmin() {
+        return staffPortalAdmission == StaffPortalAdmission.ADMIN;
+    }
+
+    public boolean isPanelManager() {
+        return staffPortalAdmission == StaffPortalAdmission.MANAGER;
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        String role = user.roleName();
-        if ("Администратор".equals(role)) {
-            return List.of(new SimpleGrantedAuthority("ROLE_ADMIN"));
-        }
-        if ("Менеджер".equals(role)) {
-            return List.of(new SimpleGrantedAuthority("ROLE_MANAGER"));
-        }
-        return List.of(new SimpleGrantedAuthority("ROLE_USER"));
+        return switch (staffPortalAdmission) {
+            case ADMIN -> List.of(new SimpleGrantedAuthority("ROLE_ADMIN"));
+            case MANAGER -> List.of(new SimpleGrantedAuthority("ROLE_MANAGER"));
+            case DENIED -> List.of(new SimpleGrantedAuthority("ROLE_USER"));
+        };
     }
 
     @Override

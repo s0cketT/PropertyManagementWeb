@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Карточка менеджера</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<header th:replace="~{fragments/nav :: navbar}"></header>
+
+<main class="container workload-detail">
+    <p class="workload-detail__back">
+        <a th:href="@{/admin/workload}" class="workload-detail__back-link">← К списку менеджеров</a>
+    </p>
+
+    <section class="card empty-hint" th:if="${!rpcAvailable}">
+        <p class="muted">Нужен JWT сессии Supabase или <code>APP_SUPABASE_SERVICE_ROLE_KEY</code>. Выполните
+            <code>sql/admin_manager_properties.sql</code> в базе (в ответе функции должно быть поле
+            <code>applicants</code>).</p>
+    </section>
+
+    <th:block th:if="${rpcAvailable}">
+        <header class="workload-detail-hero card" th:if="${detail != null}">
+            <div class="workload-detail-hero__main">
+                <div class="workload-detail-avatar"
+                     aria-hidden="true"
+                     th:with="disp=${(detail.managerName != null and !detail.managerName.isBlank()) ? detail.managerName : detail.managerEmail},
+                              letter=${(disp != null and !#strings.isEmpty(disp)) ? #strings.toUpperCase(#strings.substring(disp, 0, 1)) : '?'}"
+                     th:text="${letter}">М</div>
+                <div class="workload-detail-hero__text">
+                    <h1 class="workload-detail-hero__title">Рабочая зона менеджера</h1>
+                    <p class="workload-detail-hero__sub" th:if="${detail.managerName != null and !detail.managerName.isBlank()}">
+                        <span th:text="${detail.managerName}">Имя</span>
+                    </p>
+                    <p class="workload-detail-hero__email muted" th:text="${detail.managerEmail}">mail</p>
+                </div>
+            </div>
+            <div class="workload-detail-metrics" th:if="${detail.properties() != null}">
+                <div class="workload-detail-metric">
+                    <span class="workload-detail-metric__value" th:text="${#lists.size(detail.properties())}">0</span>
+                    <span class="workload-detail-metric__label">объектов в ведении</span>
+                </div>
+                <div class="workload-detail-metric">
+                    <span class="workload-detail-metric__value" th:text="${#lists.size(detail.applicants())}">0</span>
+                    <span class="workload-detail-metric__label">заявителей</span>
+                </div>
+                <div class="workload-detail-metric">
+                    <span class="workload-detail-metric__value" th:text="${detail.applicantsWithOpenApplications()}">0</span>
+                    <span class="workload-detail-metric__label">из них с активными заявками</span>
+                </div>
+                <div class="workload-detail-metric workload-detail-metric--accent">
+                    <span class="workload-detail-metric__value" th:text="${detail.openApplicationsOnProperties()}">0</span>
+                    <span class="workload-detail-metric__label">заявок в обработке и в работе</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="workload-detail-grid" th:if="${detail != null}">
+            <div class="workload-detail-col workload-detail-col--main">
+                <section class="card workload-detail-section" th:if="${!detail.properties().isEmpty()}">
+                    <h2 class="workload-detail-section__title">Объекты и краткое описание</h2>
+                    <p class="muted small workload-detail-section__lead">Текст взят из описания объявления (до 280 символов). Цифры — заявки по объекту.</p>
+                    <div class="workload-prop-list">
+                        <article class="workload-prop-card" th:each="p : ${detail.properties()}">
+                            <div class="workload-prop-card__top">
+                                <a class="workload-prop-card__title"
+                                   th:href="@{/admin/moderation/{id}(id=${p.propertyId})}"
+                                   th:text="${p.title}">Заголовок</a>
+                                <span class="workload-prop-card__id" th:text="'#' + ${p.propertyId}">#0</span>
+                            </div>
+                            <div class="workload-prop-card__badges">
+                                <span class="workload-pill workload-pill--muted" th:if="${p.dealType != null and !p.dealType.isBlank()}" th:text="${p.dealType}">Тип</span>
+                                <span class="workload-pill"
+                                      th:if="${p.moderationStatus != null and !p.moderationStatus.isBlank()}"
+                                      th:text="${p.moderationStatus}">Статус</span>
+                            </div>
+                            <p class="workload-prop-card__price" th:if="${p.price != null and !p.price.isBlank()}">
+                                <span th:text="${p.price}">0</span>
+                                <span th:if="${p.currencyCode != null and !p.currencyCode.isBlank()}" th:text="${' ' + p.currencyCode}"></span>
+                            </p>
+                            <p class="workload-prop-card__desc">
+                                <span th:if="${p.briefDescription != null and !p.briefDescription.isBlank()}" th:text="${p.briefDescription}"></span>
+                                <span class="muted" th:if="${p.briefDescription == null or p.briefDescription.isBlank()}">Описание не заполнено.</span>
+                            </p>
+                            <div class="workload-prop-card__stats">
+                                <span class="workload-stat workload-stat--total" th:title="'Всего заявок'">
+                                    <span class="workload-stat__n" th:text="${p.applicationsTotal()}">0</span>
+                                    <span class="workload-stat__t">всего</span>
+                                </span>
+                                <span class="workload-stat workload-stat--open" th:if="${p.applicationsOpen() > 0}" th:title="'В обработке и в работе'">
+                                    <span class="workload-stat__n" th:text="${p.applicationsOpen()}">0</span>
+                                    <span class="workload-stat__t">активн.</span>
+                                </span>
+                                <span class="workload-stat" th:title="'Выполнено'">
+                                    <span class="workload-stat__n" th:text="${p.applicationsCompleted()}">0</span>
+                                    <span class="workload-stat__t">выполн.</span>
+                                </span>
+                                <span class="workload-stat workload-stat--rej" th:if="${p.applicationsRejected() > 0}" th:title="'Отклонено'">
+                                    <span class="workload-stat__n" th:text="${p.applicationsRejected()}">0</span>
+                                    <span class="workload-stat__t">откл.</span>
+                                </span>
+                            </div>
+                            <a class="workload-prop-card__link" th:href="@{/admin/moderation/{id}(id=${p.propertyId})}">Карточка в модерации →</a>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="card empty-hint" th:if="${detail.properties().isEmpty()}">
+                    <p class="muted">У этого пользователя нет объявлений, где он указан ответственным менеджером.</p>
+                </section>
+            </div>
+
+            <aside class="workload-detail-col workload-detail-col--aside" th:if="${detail != null}">
+                <section class="card workload-detail-section workload-detail-section--aside">
+                    <h2 class="workload-detail-section__title">Заявители</h2>
+                    <p class="muted small workload-detail-section__lead">
+                        Уникальные пользователи с заявками на перечисленные выше объекты.
+                        <span th:text="${' Всего заявок: ' + detail.totalApplicationsOnProperties() + '.'}"></span>
+                    </p>
+                    <div class="workload-applicant-list" th:if="${!detail.applicants().isEmpty()}">
+                        <article class="workload-applicant-card" th:each="a : ${detail.applicants()}">
+                            <div class="workload-applicant-card__avatar"
+                                 aria-hidden="true"
+                                 th:with="disp=${(a.applicantName != null and !a.applicantName.isBlank()) ? a.applicantName : a.applicantEmail},
+                                          letter=${(disp != null and !#strings.isEmpty(disp)) ? #strings.toUpperCase(#strings.substring(disp, 0, 1)) : '?'}"
+                                 th:text="${letter}">?</div>
+                            <div class="workload-applicant-card__body">
+                                <p class="workload-applicant-card__name"
+                                   th:text="${(a.applicantName != null and !a.applicantName.isBlank()) ? a.applicantName : a.applicantEmail}">Имя</p>
+                                <p class="workload-applicant-card__email muted small"
+                                   th:if="${a.applicantName != null and !a.applicantName.isBlank()}"
+                                   th:text="${a.applicantEmail}">email</p>
+                                <div class="workload-applicant-card__meta">
+                                    <span class="workload-mini-pill" th:text="${a.applicationsTotal() + ' заявок'}">0 заявок</span>
+                                    <span class="workload-mini-pill" th:text="${a.propertiesTouched() + ' объект.'}">0 объект.</span>
+                                    <span class="workload-mini-pill workload-mini-pill--live"
+                                          th:if="${a.applicationsOpen() > 0}"
+                                          th:text="${a.applicationsOpen() + ' активн.'}">0 активн.</span>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                    <p class="muted small" th:if="${detail.applicants().isEmpty() and !detail.properties().isEmpty()}">
+                        По этим объектам пока нет пользовательских заявок.
+                    </p>
+                    <p class="muted small" th:if="${detail.applicants().isEmpty() and detail.properties().isEmpty()}">
+                        Нет объектов — и заявителей нет.
+                    </p>
+                </section>
+            </aside>
+        </div>
+
+        <section class="card empty-hint" th:if="${detail == null}">
+            <p class="muted">Не удалось загрузить карточку. Выполните в Supabase актуальный <code>sql/admin_manager_properties.sql</code>.</p>
+        </section>
+    </th:block>
+</main>
+</body>
+</html>

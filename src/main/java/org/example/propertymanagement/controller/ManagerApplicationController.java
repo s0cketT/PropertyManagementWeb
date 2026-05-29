@@ -34,11 +34,6 @@ public class ManagerApplicationController {
         this.yandexMapsProperties = yandexMapsProperties;
     }
 
-    @GetMapping("/")
-    public String home() {
-        return "redirect:/manager/applications";
-    }
-
     @GetMapping("/manager/applications")
     public String list(
             @AuthenticationPrincipal AppUserPrincipal principal,
@@ -51,13 +46,14 @@ public class ManagerApplicationController {
         String uid = principal != null ? principal.userId() : null;
         var applications = propertyApplicationService.listApplications(
                 statusId, dateFrom, dateTo, email, uid, staffAccessToken(principal));
-        var statuses = propertyApplicationService.listApplicationStatuses();
+        var statuses = propertyApplicationService.listApplicationStatuses(staffAccessToken(principal));
         model.addAttribute("applications", applications);
         model.addAttribute("statuses", statuses);
         model.addAttribute("selectedStatusId", statusId);
         model.addAttribute("dateFrom", dateFrom);
         model.addAttribute("dateTo", dateTo);
         model.addAttribute("emailFilter", email != null ? email : "");
+        model.addAttribute("mineView", false);
         return "manager/applications";
     }
 
@@ -72,7 +68,7 @@ public class ManagerApplicationController {
         String userId = principal.userId();
         var applications = propertyApplicationService.listMyApplications(
                 userId, statusId, dateFrom, dateTo, email, userId, staffAccessToken(principal));
-        var statuses = propertyApplicationService.listApplicationStatuses();
+        var statuses = propertyApplicationService.listApplicationStatuses(staffAccessToken(principal));
         model.addAttribute("applications", applications);
         model.addAttribute("statuses", statuses);
         model.addAttribute("selectedStatusId", statusId);

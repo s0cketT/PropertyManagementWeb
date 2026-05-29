@@ -1,4 +1,4 @@
-# Данные через Supabase REST (anon key), без прямого JDBC к Postgres.
+# Данные через Supabase REST (anon key + JWT staff / service_role). Гостевой каталог — только мобилка.
 spring:
   application:
     name: property-management-web
@@ -16,6 +16,9 @@ app:
     # Service role: чтение public.users после Auth + PATCH заявок/объектов. APP_SUPABASE_SERVICE_ROLE_KEY.
     # Старый флаг APP_SUPABASE_SERVICE_ROLE_ENABLED больше не обязателен — бин создаётся, если ключ непустой.
     service-role-key: ${APP_SUPABASE_SERVICE_ROLE_KEY:}
+    # Вход в панель: допуск по public.users.role_id (см. insert into roles — Администратор, Пользователь, Менеджер).
+    panel-admin-role-id: ${APP_PANEL_ADMIN_ROLE_ID:1}
+    panel-manager-role-id: ${APP_PANEL_MANAGER_ROLE_ID:3}
   yandex:
     maps-api-key: ${APP_YANDEX_MAPS_API_KEY:e8dadba5-8abb-4655-b3a1-eb10a5085a55}
 

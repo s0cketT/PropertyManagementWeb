@@ -38,7 +38,10 @@ public interface PropertyApplicationRepository {
     void setApplicationFinalStatus(
             long applicationId, boolean cancel, String managerUserId, String managerNote, String accessToken);
 
-    List<ApplicationStatusEntity> findAllApplicationStatuses();
+    /**
+     * Справочник статусов заявок; при наличии JWT или service_role совпадает с политиками staff как и остальные чтения панели.
+     */
+    List<ApplicationStatusEntity> findAllApplicationStatuses(String accessToken);
 
     /**
      * Назначение заявки менеджеру и перевод в In progress.
@@ -54,10 +57,11 @@ public interface PropertyApplicationRepository {
             String ownerEmailContains,
             String accessToken);
 
-    Optional<PropertyFullSnapshotEntity> findPropertyFullSnapshotByPropertyId(int propertyId);
+    Optional<PropertyFullSnapshotEntity> findPropertyFullSnapshotByPropertyId(
+            int propertyId, String staffUserId, String accessToken);
 
-    /** Текущий {@code moderation_status_id} объекта или пусто, если нет строки. */
-    Optional<Integer> findPropertyModerationStatusId(int propertyId);
+    /** Текущий {@code moderation_status_id} объекта или пусто, если нет строки / нет доступа staff. */
+    Optional<Integer> findPropertyModerationStatusId(int propertyId, String accessToken);
 
     /**
      * Обновляет {@code moderation_status_id}. Достаточно {@code accessToken} (JWT сессии) и политики RLS для staff;
@@ -79,4 +83,7 @@ public interface PropertyApplicationRepository {
     List<ApplicationStatusEntity> findAllModerationStatuses();
 
     Optional<Integer> findModerationStatusIdByName(String name);
+
+    /** Справочник {@code application_statuses} (заявки на объявления). */
+    Optional<Integer> findApplicationStatusIdByName(String name);
 }

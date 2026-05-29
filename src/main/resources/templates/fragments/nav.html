@@ -2,39 +2,57 @@
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 <header class="topbar" th:fragment="navbar">
-    <div class="topbar__inner">
-        <a class="topbar__brand" th:href="@{/manager/applications}">
-            <span class="topbar__logo" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M4 10.5L12 4l8 6.5V20a1 1 0 01-1 1h-5v-6H10v6H5a1 1 0 01-1-1v-9.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-                </svg>
-            </span>
-            <span class="topbar__title">PropertyManager</span>
-            <span class="topbar__tag">Панель</span>
-        </a>
+    <div class="topbar__shell">
+        <div class="topbar__panel">
+            <a class="topbar__brand" th:href="@{/manager/applications}">
+                <span class="topbar__mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M4 10.5L12 4l8 6.5V20a1 1 0 01-1 1h-5v-6H10v6H5a1 1 0 01-1-1v-9.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                    </svg>
+                </span>
+                <span class="topbar__brand-text">
+                    <span class="topbar__title">PropertyManager</span>
+                    <span class="topbar__subtitle">Рабочая панель</span>
+                </span>
+            </a>
 
-        <nav class="topbar__nav" aria-label="Разделы">
-            <th:block sec:authorize="hasAnyRole('MANAGER','ADMIN')">
-                <a class="topbar__link" th:href="@{/manager/applications}">Все заявки</a>
-                <a class="topbar__link" th:href="@{/manager/mine}">Мои заявки</a>
-            </th:block>
-            <th:block sec:authorize="hasRole('ADMIN')">
-                <span class="topbar__sep" aria-hidden="true"></span>
-                <a class="topbar__link topbar__link--accent" th:href="@{/admin/moderation}">Модерация</a>
-                <a class="topbar__link" th:href="@{/admin/staff}">Сотрудники</a>
-            </th:block>
-        </nav>
+            <nav class="topbar__nav" aria-label="Разделы приложения">
+                <div class="topbar__nav-rail">
+                    <th:block sec:authorize="hasAnyRole('MANAGER','ADMIN')">
+                        <div class="topbar__nav-group">
+                            <span class="topbar__nav-group-label">Заявки</span>
+                            <div class="topbar__nav-links">
+                                <a class="topbar__tab" th:href="@{/manager/applications}">Все заявки</a>
+                                <a class="topbar__tab" th:href="@{/manager/mine}">Мои заявки</a>
+                            </div>
+                        </div>
+                    </th:block>
+                    <th:block sec:authorize="hasRole('ADMIN')">
+                        <div class="topbar__nav-group topbar__nav-group--admin">
+                            <span class="topbar__nav-group-label">Администрирование</span>
+                            <div class="topbar__nav-links">
+                                <a class="topbar__tab topbar__tab--primary" th:href="@{/admin/moderation}">Модерация</a>
+                                <a class="topbar__tab" th:href="@{/admin/workload}">Нагрузка</a>
+                                <a class="topbar__tab" th:href="@{/admin/staff}">Сотрудники</a>
+                            </div>
+                        </div>
+                    </th:block>
+                </div>
+            </nav>
 
-        <div class="topbar__actions" sec:authorize="isAuthenticated()">
-            <div class="topbar__user">
-                <span class="topbar__user-email" sec:authentication="name">user</span>
-                <span class="topbar__pill topbar__pill--admin" sec:authorize="hasRole('ADMIN')">Админ</span>
-                <span class="topbar__pill topbar__pill--manager" sec:authorize="hasRole('MANAGER')">Менеджер</span>
+            <div class="topbar__aside" sec:authorize="isAuthenticated()">
+                <div class="topbar__account" title="Текущий пользователь">
+                    <span class="topbar__account-email" sec:authentication="name">user</span>
+                    <div class="topbar__account-badges">
+                        <span class="topbar__role topbar__role--admin" sec:authorize="hasRole('ADMIN')">Админ</span>
+                        <span class="topbar__role topbar__role--manager" sec:authorize="hasRole('MANAGER')">Менеджер</span>
+                    </div>
+                </div>
+                <form class="topbar__logout-form" method="post" th:action="@{/logout}">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button type="submit" class="topbar__logout">Выйти</button>
+                </form>
             </div>
-            <form class="topbar__logout-form" method="post" th:action="@{/logout}">
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-                <button type="submit" class="topbar__btn-logout">Выйти</button>
-            </form>
         </div>
     </div>
 </header>

@@ -43,8 +43,9 @@ public class UiPresentationBean {
     }
 
     /**
-     * Статус заявки на объект: в БД {@code moderation_statuses} (На модерации / Отклонено / Одобрено).
-     * Поддерживаются также устаревшие коды из шаблонов: New, Completed, Cancelled.
+     * Статус заявки пользователя ({@link org.example.propertymanagement.entity.ApplicationStatusEntity} /
+     * {@code application_statuses} в БД): «В обработке», «В работе», и т.д.
+     * Поддерживаются устаревшие коды шаблонов: New, In progress, Completed, Cancelled (см. {@code applicationStatusRaw}).
      */
     public String applicationStatus(String raw) {
         if (raw == null || raw.isBlank()) {
@@ -52,13 +53,13 @@ public class UiPresentationBean {
         }
         String key = raw.trim();
         String mapped = switch (key) {
-            case "New" -> "На модерации";
-            case "Completed" -> "Одобрено";
-            case "Cancelled" -> "Отклонено";
-            case "In progress" -> "На модерации";
+            case "New" -> "В обработке";
+            case "In progress" -> "В работе";
+            case "Completed" -> "Выполнена";
+            case "Cancelled" -> "Отклонена";
             default -> key;
         };
-        return labels.label("moderation_statuses", mapped);
+        return labels.label("application_statuses", mapped);
     }
 
     public String propertyType(String raw) {

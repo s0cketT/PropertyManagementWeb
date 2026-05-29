@@ -1,5 +1,7 @@
 package org.example.propertymanagement.infrastructure.config;
 
+import org.example.propertymanagement.security.StaffAccessDeniedHandler;
+import org.example.propertymanagement.security.StaffLoginSuccessHandler;
 import org.example.propertymanagement.security.SupabaseAuthenticationProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,19 +16,22 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            SupabaseAuthenticationProvider supabaseAuthenticationProvider) throws Exception {
+            SupabaseAuthenticationProvider supabaseAuthenticationProvider,
+            StaffLoginSuccessHandler staffLoginSuccessHandler,
+            StaffAccessDeniedHandler staffAccessDeniedHandler) throws Exception {
         http
                 .authenticationProvider(supabaseAuthenticationProvider)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/js/**", "/login", "/error").permitAll()
-                        .requestMatchers("/").permitAll()
+                        .requestMatchers("/").authenticated()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/manager/**").hasAnyRole("MANAGER", "ADMIN")
                         .anyRequest().authenticated())
+                .exceptionHandling(ex -> ex.accessDeniedHandler(staffAccessDeniedHandler))
                 .formLogin(form -> form
                         .loginPage("/login")
                         .permitAll()
-                        .defaultSuccessUrl("/manager/applications", true))
+                        .successHandler(staffLoginSuccessHandler))
                 .logout(logout -> logout
                         .logoutUrl("/logout")
                         .logoutSuccessUrl("/login?logout")

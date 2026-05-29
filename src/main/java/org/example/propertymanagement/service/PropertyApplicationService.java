@@ -62,8 +62,8 @@ public class PropertyApplicationService {
                 managerStaffId, statusId, from, to, emailContains, currentManagerUserId, supabaseAccessToken);
     }
 
-    public List<ApplicationStatusEntity> listApplicationStatuses() {
-        return propertyApplicationRepository.findAllApplicationStatuses();
+    public List<ApplicationStatusEntity> listApplicationStatuses(String supabaseAccessToken) {
+        return propertyApplicationRepository.findAllApplicationStatuses(supabaseAccessToken);
     }
 
     public Optional<PropertyApplicationDetailEntity> getApplicationDetail(
@@ -110,20 +110,24 @@ public class PropertyApplicationService {
         log.info("listPropertiesPendingModeration: returned {} row(s) for UI", rows.size());
         if (rows.isEmpty()) {
             log.warn(
-                    "listPropertiesPendingModeration: пустой список. Частые причины: нет APP_SUPABASE_SERVICE_ROLE_KEY; "
-                            + "нет заголовка Authorization (JWT) к PostgREST; в public.users нет строки id=auth.uid() или неверная role_id для RLS staff; "
+                    "listPropertiesPendingModeration: пустой список. Частые причины: нет JWT сессии staff или "
+                            + "APP_SUPABASE_SERVICE_ROLE_KEY; RLS staff (sql/supabase_staff_select_properties_moderation.sql); "
+                            + "гостевой anon видит только «Одобрено» — в веб-панели не используется; "
                             + "сужающие фильтры (даты/заголовок/почта).");
         }
         return rows;
     }
 
-    public Optional<PropertyFullSnapshotEntity> getPropertyFullSnapshot(int propertyId) {
-        return propertyApplicationRepository.findPropertyFullSnapshotByPropertyId(propertyId);
+    public Optional<PropertyFullSnapshotEntity> getPropertyFullSnapshot(
+            int propertyId, String staffUserId, String supabaseAccessToken) {
+        return propertyApplicationRepository.findPropertyFullSnapshotByPropertyId(
+                propertyId, staffUserId, supabaseAccessToken);
     }
 
-    public boolean canModerateProperty(int propertyId) {
+    public boolean canModerateProperty(int propertyId, String supabaseAccessToken) {
         Optional<Integer> pending = propertyApplicationRepository.findModerationStatusIdByName("На модерации");
-        Optional<Integer> current = propertyApplicationRepository.findPropertyModerationStatusId(propertyId);
+        Optional<Integer> current =
+                propertyApplicationRepository.findPropertyModerationStatusId(propertyId, supabaseAccessToken);
         return pending.isPresent() && current.isPresent() && pending.get().equals(current.get());
     }
 
